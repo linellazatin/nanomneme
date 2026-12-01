@@ -56,6 +56,8 @@ Standalone validation checks Claude's external-only registry lock and performs a
 
 Codex validation packs the checkout's locked production runtime tree into a temporary artifact, installs it independently, and compares it with a copied artifact. Both execute direct-launch stdio 4Rs with diagnostics off/on/failed-sink and context hooks with native JSONC merging, prompt cadence and cleanup. Tests and the development client are excluded; the verifier client stays outside deployed artifacts. These checks do not refresh personal installations or establish model/provider behavior. Context hooks are separate from MCP operation logging.
 
+The standalone MCP archive test builds from reduced sources and checks memory operations, on-demand context, and diagnostics after relocation. Its binding uses the packaged public core logger. Invalid arguments are rejected before observation; canonical outcomes are classified before response projection. See [setup and native checks](../adapters/mcp/README.md).
+
 CI and release use this command as a blocking validation gate and retain the informational full-tree audit. Both separately run rendered Chromium checks; those are not part of `npm run validate`. Tagged publishing requires repository validation and rendered UI success on the tagged checkout. Release validation checks the root tag and extracts nonempty changelog notes before publication; validated notes become the GitHub Release body. See [UI validation](../packages/nmnm-ui/README.md#validation) for browser setup and artifacts.
 
 ## Configuration and record contract
@@ -73,6 +75,7 @@ CI and release use this command as a blocking validation gate and retain the inf
 | Pi | `<Pi agent directory>/nmnm.jsonc`, normally `~/.pi/agent/nmnm.jsonc` | `ctx.sessionManager.getSessionId()`, otherwise null. |
 | Claude | `${CLAUDE_PLUGIN_DATA}/nmnm.jsonc`, fallback `~/.claude/nmnm.jsonc` | Null for MCP tools and management; hook IDs are not forwarded. |
 | OpenCode | `${XDG_CONFIG_HOME:-~/.config}/opencode/nmnm.jsonc` | Server tool-context `sessionID`; management/TUI use null. |
+| Standalone MCP | User file selected by `--config`, default `~/.local/share/nanomneme/nmnm-mcp.jsonc`. The project file supplies context settings only. | First nonblank environment value named by `--session-env`, otherwise null. All clients write `nmnm-mcp.jsonl`. |
 | Codex | `$CODEX_HOME/nmnm.jsonc`, fallback `~/.codex/nmnm.jsonc` | Nonempty launch-supplied `CODEX_THREAD_ID`, then `CODEX_SESSION_ID`, otherwise null; process-level correlation does not establish per-turn identity. |
 
 Every record has the closed 12-field envelope: `schema`, `timestamp`, `level`, `event`, `message`, `service`, `context`, `operation`, `status`, `duration_ms`, `attributes`, and `error`. `schema` is `logslines/v1`; `service` identifies namespace `openlines`, name `nanomneme`, the emitting component, and its package version. `context` contains only `session_id`; `attributes` is empty.
@@ -129,7 +132,7 @@ If you skipped package validation with `--fast`, run it before a release or pack
 node scripts/check-logging-packages.js
 ```
 
-This packs core, CLI, UI, and adapters, installs them outside the workspace, and verifies that the logging runtime is present and loadable. It verifies enabled success/failure emission from core, CLI, and every adapter, plus UI mutations/general errors and a live installed UI request error. It uses npm registry access for ordinary dependencies. `logslines:build` includes this check by default; `--fast` provides the shorter edit loop.
+This packs core, CLI, UI, and adapters, installs them outside the workspace, and verifies that the logging runtime is present and loadable. It verifies enabled success/failure emission from core, CLI, Pi, OpenCode, Claude, and Codex, plus UI mutations, general errors, and a live installed UI request error. The installed-package check uses npm registry access for ordinary dependencies. `logslines:build` includes it by default; `--fast` skips package validation. The standalone MCP archive is covered by the reduced-source archive test in `npm test`.
 
 ## UI error bundle
 

@@ -222,6 +222,8 @@ Use `summary remove <id>` for guarded project-summary soft removal (`--json` ret
 
 A brief has no independent UUID or stored record. Use its `source_ids` with `summary remove <id>` to remove contributing summaries. The next rendering falls back to remaining eligible history or becomes empty when no sources remain. This does not erase context already injected into a running session; observe the change on the next configured refresh/reinjection or a new session.
 
+The standalone MCP adapter returns project briefs on demand through `memory_context` when `brief.enabled` is set. [Standalone context settings](../adapters/mcp/README.md#user-and-project-settings)
+
 ### Native compaction summary contract
 
 The separate native format preserves host prose without inventing objective, state, verification or authorization fields. All five fields below are required; unknown keys are rejected. Title allows 160 Unicode code points; `text` is nonempty, trimmed, well-formed Unicode with only newline/tab controls. The entire normalized JSON payload, including escaped characters, must fit 8192 UTF-8 bytes. Dates use the same canonical UTC millisecond format. Oversized captures skip whole. Native completion dating is not verification of each claim.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,6 +17,9 @@ for (const generation of ['V1', 'V2']) {
   test(`native OpenCode ${generation} captures live completed checkpoints without extra inference`, { skip: host ? false : `Set NMNM_OPENCODE_${generation}`, timeout: 120000 }, async t => {
     const root = mkdtempSync(join(tmpdir(), 'nmnm-opencode-compact-')), home = join(root, 'home'), cwd = join(root, 'project');
     for (const p of [home, cwd, join(home, 'config/opencode'), join(cwd, '.nanomneme')]) mkdirSync(p, { recursive: true });
+    if (generation === 'V1' && process.env.NMNM_OPENCODE_V1_DEPS) {
+      for (const name of ['node_modules', 'package.json', 'package-lock.json']) cpSync(join(process.env.NMNM_OPENCODE_V1_DEPS, name), join(home, 'config/opencode', name), { recursive: true });
+    }
     const requests = []; let stage = 'seed', scenario, emitted;
     const provider = createServer(async (req, res) => {
       const chunks = []; for await (const chunk of req) chunks.push(chunk);

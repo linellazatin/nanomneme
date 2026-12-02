@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,6 +18,15 @@ const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
 const actual = execFileSync(host, ['--version'], { env, encoding: 'utf8', timeout: 15000 }).trim();
 if (actual !== version && actual !== `opencode v${version}`) throw new Error(`Expected OpenCode ${version}, received ${actual}`);
 env[generation === 'v1' ? 'NMNM_OPENCODE_V1' : 'NMNM_OPENCODE_V2'] = host;
+const prepared = generation === 'v1' ? mkdtempSync(join(tmpdir(), 'nmnm-opencode-v1-deps-')) : null;
+try {
+if (prepared) {
+  // V1 bootstraps this package in every fresh config directory before loading plugins.
+  // Prepare it explicitly so host startup does not depend on its background installer.
+  execFileSync('npm', ['install', '--prefix', prepared, '--no-audit', '--no-fund', '--ignore-scripts', '--save-exact', `@opencode-ai/plugin@${version}`],
+    { cwd: root, env: { ...env, npm_config_cache: join(prepared, 'cache') }, stdio: 'inherit', timeout: 120000, killSignal: 'SIGKILL' });
+  env.NMNM_OPENCODE_V1_DEPS = prepared;
+}
 const native = join(root, 'adapters/opencode/test', generation === 'v1' ? 'browser-rpc-v1-host.test.js' : 'browser-rpc-host.test.js');
 const output = execFileSync(process.execPath, ['--test', '--test-reporter=tap', native],
   { cwd: root, env, encoding: 'utf8', timeout: 90000 });
@@ -32,3 +42,6 @@ execFileSync(process.execPath, ['--test', ...tests], { cwd: root, env, stdio: 'i
 execFileSync('python', [join(root, 'adapters/opencode/test/terminal_browser.py'), '--host', host, '--generation', generation,
   ...(generation === 'v2' ? ['--connected'] : [])], { cwd: root, env, stdio: 'inherit', timeout: 180000 });
 console.log(`OpenCode ${generation} ${version}: native, adapter, and rendered terminal checks passed`);
+} finally {
+  if (prepared) rmSync(prepared, { recursive: true, force: true });
+}

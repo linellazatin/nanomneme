@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,6 +16,9 @@ for (const generation of ['V1', 'V2']) {
     const root = mkdtempSync(join(tmpdir(), 'nmnm-opencode-native-brief-'));
     const home = join(root, 'home'), cwd = join(root, 'project'), config = join(home, 'config/opencode');
     for (const path of [cwd, config]) mkdirSync(path, { recursive: true });
+    if (generation === 'V1' && process.env.NMNM_OPENCODE_V1_DEPS) {
+      for (const name of ['node_modules', 'package.json', 'package-lock.json']) cpSync(join(process.env.NMNM_OPENCODE_V1_DEPS, name), join(config, name), { recursive: true });
+    }
     const store = open(join(cwd, '.nanomneme/memory.db'));
     t.after(() => { store.close(); rmSync(root, { recursive: true, force: true }); });
     const record = store.retainSummary({ summary: { format: 'nanomneme/project-summary', format_version: 1, title: 'Native OpenCode checkpoint', as_of: '2026-11-25T00:00:00.000Z', objective: 'Check provider delivery.', state: { status: 'in-progress', outcome: 'Synthetic work only.', verification: 'No live model used.' }, decisions: [], open_questions: [], next_steps: [], authorization: { allowed: [], not_authorized: ['Deploy.'] } } });

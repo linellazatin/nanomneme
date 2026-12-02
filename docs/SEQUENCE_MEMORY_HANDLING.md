@@ -405,6 +405,10 @@ sequenceDiagram
 - Direct registration leaves cwd unset and uses a stable absolute launcher. Trusted SessionStart/UserPromptSubmit hooks render complete rules before bounded project/global indexes; SessionEnd clears disposable cadence state. Context settings reload per event, zero budget avoids store access and failures never block the host. Autoretention is model guidance; hooks do not write memories. Ordinary model writes use MCP; explicit supplied-summary writes use the CLI.
 - Handler-executed 4Rs use shared diagnostics with launch-supplied thread/session correlation, otherwise null. Model-supplied correlation is rejected. Discovery, schema rejection and host approval refusal occur before operation logging; restart the server to adopt changed logging settings.
 
+## `nmnm-mcp`
+
+Local stdio clients launch the same entry point. The launcher resolves the project and trusted metadata once from configuration. Each of the four memory operations validates its arguments before opening the selected store through public core APIs. The shared observer classifies the canonical result in `nmnm-mcp.jsonl` when enabled, then the server projects the result into the bounded MCP response. Discovery and host-denied calls never reach storage or the observer. An explicit `memory_context` call merges settings from the selected user JSONC file and the bound project file, then returns guidance, previews, and an optional brief within budget. This path opens existing stores read-only and emits no operation row. The [standalone adapter manual](../adapters/mcp/README.md) describes launch settings and store selection.
+
 ## Management and context flows
 
 | Surface | Observed callback | Catalog operations | Unlogged work or post-action delivery |
@@ -427,6 +431,7 @@ Pin/unpin touches each adapter's JSON pin file; soft remove calls core and leave
 | Claude Code | Local stdio MCP server directly imports core | `"claude-code"` | `null` for recall/remove; empty page for retrieve; no creation | SessionStart and optional UserPromptSubmit hooks | `bin/memory.js` and `/nanomneme:memory` | Yes: explicit 4Rs and management mutations |
 | OpenCode | Bun plugin → short-lived Node bridge → core | `"opencode"` | `null` for recall/remove; empty page for retrieve; no creation | Per-request system transform through bridge | `nmnm-opencode` CLI and optional TUI | Yes: Node operations and mutations; bridge spawn failures observed host-side, other pre-bridge failures unobserved |
 | Codex | Direct stdio MCP launcher → bundled core | `"codex"` | not_found for recall/remove; empty retrieval; no creation | Trusted startup and optional prompt context hooks | None | Yes: handler-executed 4Rs; schema/approval rejection and context hooks are unlogged |
+| Standalone MCP | Local stdio launcher → public core API | Launch-supplied `--source` | `not_found` for recall/remove; empty retrieval; absent stores stay absent | Explicit `memory_context` with optional project brief | Separate CLI or Workbench | Opt-in 4Rs in `nmnm-mcp.jsonl`; context reads stay quiet |
 
 ## Dev notes
 

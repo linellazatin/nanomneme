@@ -1,6 +1,6 @@
 {
   "name": "nanomneme",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "type": "module",
   "keywords": [
@@ -37,9 +37,11 @@
     "validate": "node scripts/maintenance.js validate",
     "external:check": "node scripts/external-logslines.js check",
     "external:update": "node scripts/external-logslines.js update",
-    "test": "node scripts/build-logger.js --check && node --test scripts/*.test.js shared/logger/test/*.test.js packages/*/test/*.test.js adapters/*/test/*.test.js test/*.test.js"
+    "test": "node scripts/build-logger.js --check && node --test scripts/*.test.js shared/logger/test/*.test.js packages/*/test/*.test.js adapters/*/test/*.test.js test/*.test.js",
+    "mcp:pack": "node adapters/mcp/scripts/pack.js"
   },
   "overrides": {
+    "cross-spawn": "7.1.2",
     "@opencode-ai/plugin": {
       "zod": "4.6.7",
       "effect": {

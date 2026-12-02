@@ -10,7 +10,7 @@ function json(path) {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
-test('release metadata aligns project-summary minors and adapter patches', () => {
+test('release metadata aligns the standalone adapter and existing components', () => {
   const root = json(new URL('../package.json', import.meta.url));
   const lock = json(new URL('../package-lock.json', import.meta.url));
   const pi = json(new URL('../adapters/pi/package.json', import.meta.url));
@@ -20,7 +20,15 @@ test('release metadata aligns project-summary minors and adapter patches', () =>
   const claude = json(new URL('../adapters/claude/package.json', import.meta.url));
   const codex = json(new URL('../adapters/codex/package.json', import.meta.url));
   const opencode = json(new URL('../adapters/opencode/package.json', import.meta.url));
-  assert.equal(root.version, '0.11.0');
+  const mcp = json(new URL('../adapters/mcp/package.json', import.meta.url));
+  assert.equal(root.version, '0.12.0');
+  assert.equal(mcp.name, '@openlines/nmnm-mcp');
+  assert.equal(mcp.version, '0.1.0');
+  assert.equal(mcp.private, true);
+  assert.equal(lock.packages['node_modules/@openlines/nmnm-mcp'].resolved, 'adapters/mcp');
+  assert.deepEqual(lock.packages['adapters/mcp'].devDependencies, mcp.devDependencies);
+  assert.deepEqual(lock.packages['adapters/mcp'].bundleDependencies, mcp.bundleDependencies);
+  assert.deepEqual([...mcp.bundleDependencies].sort(), Object.keys(mcp.dependencies).sort());
   assert.equal(lock.version, root.version);
   assert.equal(lock.packages['adapters/codex'].name, '@openlines/nmnm-codex');
   assert.equal(lock.packages['node_modules/@openlines/nmnm-codex'].resolved, 'adapters/codex');
@@ -40,7 +48,10 @@ test('release metadata aligns project-summary minors and adapter patches', () =>
   assert.equal(lock.packages['node_modules/@openlines/nmnm-ui'].resolved, 'packages/nmnm-ui');
   assert.equal(pi.version, '0.5.0');
   assert.equal(claude.name, '@openlines/nmnm-claude');
-  assert.equal(claude.version, '0.3.0');
+  assert.equal(claude.version, '0.3.1');
+  const claudeLock = json(new URL('../adapters/claude/package-lock.json', import.meta.url));
+  assert.equal(claudeLock.version, claude.version);
+  assert.equal(claudeLock.packages[''].version, claude.version);
   assert.equal(claude.dependencies['@modelcontextprotocol/sdk'], '^1.32.2');
   assert.equal(lock.packages['adapters/claude'].dependencies['@modelcontextprotocol/sdk'], claude.dependencies['@modelcontextprotocol/sdk']);
   const [sdkMajor, sdkMinor] = lock.packages['node_modules/@modelcontextprotocol/sdk'].version.split('.').map(Number);
@@ -48,12 +59,12 @@ test('release metadata aligns project-summary minors and adapter patches', () =>
   assert.equal(codex.version, '0.4.0');
   assert.equal(opencode.version, '0.4.0');
   for (const [path, pkg] of [['', root], ['packages/nmnm-core', core], ['packages/nmnm-cli', cli], ['packages/nmnm-ui', ui],
-    ['adapters/pi', pi], ['adapters/claude', claude], ['adapters/codex', codex], ['adapters/opencode', opencode]]) {
+    ['adapters/pi', pi], ['adapters/claude', claude], ['adapters/codex', codex], ['adapters/opencode', opencode], ['adapters/mcp', mcp]]) {
     assert.equal(lock.packages[path].version, pkg.version, `${path || 'root'} lockfile version`);
     assert.deepEqual(lock.packages[path].engines, pkg.engines, `${path || 'root'} lockfile engines`);
     assert.deepEqual(lock.packages[path].dependencies, pkg.dependencies, `${path || 'root'} lockfile dependencies`);
   }
-  for (const pkg of [cli, ui, pi, codex, opencode]) {
+  for (const pkg of [cli, ui, pi, codex, opencode, mcp]) {
     const range = pkg.dependencies['@openlines/nmnm-core'];
     assert(range.startsWith('^'), `${pkg.name} must allow compatible core patches`);
     assert(semver.satisfies(core.version, range), `${pkg.name} must accept checkout core`);

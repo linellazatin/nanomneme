@@ -2,7 +2,7 @@
 
 ## What this is
 
-nanomneme (`nmnm`) is a small, deterministic SQLite memory core for coding agents. The repository contains core, CLI and local review UI packages; Pi, OpenCode, Claude and Codex adapters; shared utilities; tests; documentation; and external-source tooling. CLI depends on core and UI; UI starts only when requested.
+nanomneme (`nmnm`) is a small, deterministic SQLite memory core for coding agents. The repository contains core, CLI and local review UI packages; Pi, OpenCode, Claude and Codex adapters; a standalone stdio MCP adapter; shared utilities; tests; documentation; and external-source tooling. CLI depends on core and UI; UI starts only when requested.
 
 - Use Node.js 22.19.0+ with built-in `node:sqlite` and FTS5 for repository development. The root floor is stricter than some packages.
 - Run repository commands from the root unless stated otherwise.
@@ -26,6 +26,7 @@ nanomneme (`nmnm`) is a small, deterministic SQLite memory core for coding agent
 - **Workbench:** run `node packages/nmnm-cli/bin/nmnm.js ui --no-auto` or installed `nmnm ui`. `--port`/`-p` selects a port; `--no-auto`/`-na` suppresses browser opening; Ctrl-C stops it. Select existing stores and enable editing explicitly.
 - **Upstream check:** run `npm run external:check -- <reviewed-release-tag>` with the tag in `shared/fixtures/logslines-release.json`. It fetches tagged sources and compares bytes/hashes; `npm test`/CI check the offline fixture without upstream access.
 - **Logslines update:** run `npm run logslines:update -- <reviewed-release-tag>` for an explicitly selected tag. It updates snapshot/provenance/fixture, refreshes bundles and runs full tests/package validation. Failures retain changes and identify paths. Focused `external:update` updates only snapshot/provenance; the fixture never ships.
+- **Standalone MCP archive:** run `npm ci` then `npm run mcp:pack -- <output-directory>`. The packer uses checkout core and the flat locked production dependencies. Archive tests run from reduced sources in `npm test`; direct native CLI and terminal checks are opt-in. See the [MCP adapter README](adapters/mcp/README.md).
 - **Codex preparation:** run `npm ci`, `npm run validate`, then `npm run codex:prepare` separately before direct registration/packing. It refreshes stale runtimes and copies the complete physical locked production tree, without invoking Codex, registering servers/hooks or running validation.
 - **Codex update:** after checkout updates, run `npm ci`, `npm run validate`, then `npm run codex:update`. It prepares same-version content changes and reports `restart-required`; no marketplace, cache reinstall, registration/trust change or live reload occurs. `npm run validate codex:update` is invalid.
 
@@ -54,7 +55,7 @@ UI checks require Python Playwright, installed engines and root dev dependencies
 ## Architecture
 
 - `packages/` contains `nmnm-core`, `nmnm-cli` and `nmnm-ui`. Core owns SQLite access; CLI, UI and adapters call public core APIs.
-- `adapters/` contains Pi, OpenCode, Claude and Codex integrations.
+- `adapters/` contains Pi, OpenCode, Claude and Codex integrations plus the standalone MCP adapter. Adapter changes use public core APIs. Keep core, CLI and UI edits in their own workstream. The standalone MCP adapter owns its generic launch configuration and distribution, with independent launch and configuration from the existing Claude and Codex adapters.
 - `shared/` contains shared implementation/tests and the reviewed Logslines fixture.
 - `scripts/` contains generation, validation, Codex preparation and external-source maintenance tooling.
 - `test/` contains top-level tests; `docs/` and `research/` contain documentation/research; `external/` contains managed upstream sources.
@@ -75,7 +76,7 @@ UI and Claude logging bundle JSONC; core keeps it external. Diagnostics default 
 
 - Block CI/release on `npm audit --audit-level=high --omit=dev`; keep `npm audit --audit-level=high` informational. Recheck the lockfile and registry rather than relying on historical clean-audit claims.
 - Declare host-harness dependencies with a tested minimum compatible version rather than an exact pin.
-- Keep the root OpenCode Zod/Effect TOML overrides until the upstream fixes are verified. Exact selections belong in the manifest/lock; root overrides protect checkout/CI npm installs, not independently installed adapters or Bun caches. The documented [standalone OpenCode audit exception](adapters/opencode/docs/OPENCODE_ADAPTER_MANUAL.md#standalone-dependency-audit-exception) does not waive the checkout production audit.
+- Keep the root OpenCode Zod/Effect TOML overrides and temporary cross-spawn override until the upstream dependency fixes are verified. Exact selections belong in the manifest/lock; root overrides protect checkout/CI npm installs, not independently installed adapters or Bun caches. The documented [standalone OpenCode audit exception](adapters/opencode/docs/OPENCODE_ADAPTER_MANUAL.md#standalone-dependency-audit-exception) does not waive the checkout production audit.
 - After an upstream fix, remove applicable overrides and rerun frozen install, adapter/native-host checks, production audit and standalone validation. Keep the tested host floor; do not force audit downgrades. Root and Claude's independent lockfiles must each resolve patched external dependencies.
 
 Pack-output parsing accepts arrays and package-name-keyed objects, rejecting mismatched packages/versions and malformed or unsafe file lists.

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -31,6 +32,11 @@ def main():
         env = {key: value for key, value in os.environ.items() if not key.startswith(('OPENCODE_', 'XDG_', 'AWS_'))}
         env.update(HOME=str(home), XDG_CONFIG_HOME=str(home / 'config'), XDG_DATA_HOME=str(home / 'data'), XDG_CACHE_HOME=str(home / 'cache'), XDG_STATE_HOME=str(home / 'state'), TERM='xterm-256color')
         v2 = args.generation == 'v2'
+        if not v2 and os.environ.get('NMNM_OPENCODE_V1_DEPS'):
+            prepared = Path(os.environ['NMNM_OPENCODE_V1_DEPS'])
+            shutil.copytree(prepared / 'node_modules', config / 'node_modules')
+            for name in ('package.json', 'package-lock.json'):
+                shutil.copy2(prepared / name, config / name)
         (config / 'opencode.json').write_text(json.dumps({'plugins' if v2 else 'plugin': [str(ADAPTER)] if v2 else [(ADAPTER / 'index.js').as_uri()]}))
         (config / ('cli.json' if v2 else 'tui.json')).write_text(json.dumps({'plugins' if v2 else 'plugin': [str(ADAPTER)] if v2 else [(ADAPTER / 'tui.js').as_uri()]}))
         bridge_url = (ADAPTER / 'src/bridge-client.js').as_uri()

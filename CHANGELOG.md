@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.12.0 - Standalone MCP adapter
+
+| Component | Version |
+| --- | --- |
+| Repository | 0.12.0 |
+| `@openlines/nmnm-mcp` | 0.1.0 |
+| `@openlines/nmnm-claude` | 0.3.1 |
+
+### Added
+
+- Private standalone MCP adapter `nmnm-mcp` with one configurable launcher for local stdio clients, four bounded memory operations, shared local SQLite stores, and opt-in Logslines diagnostics.
+- Relocatable offline archive with checkout core, the locked MCP server SDK and production dependencies.
+- Added `--config` to select the standalone user JSONC file and a read-only `memory_context` tool that merges user and project settings for guidance, previews, and optional briefs. Added configuration examples for Claude Code, Codex CLI, Pi, OpenCode, and Hermes.
+
+### Fixed
+
+- Standalone MCP retention now advertises potentially destructive updates because patches can replace existing memory fields; removal remains potentially destructive and context/read tools remain read-only.
+- Updated the root and independent `nmnm-claude` dependency locks to patched `cross-spawn`, with a temporary root override for OpenCode's pinned transitive dependency. `nmnm-claude`'s package and plugin manifest advance together to `0.3.1` so copied marketplace installations can adopt the updated dependency lock. Existing adapter implementations and the production audit gate remain unchanged.
+- OpenCode V1 compatibility checks prepare the native host's plugin dependencies in a disposable directory before running native and terminal tests, avoiding startup stalls in its background installer.
+
+### Verification
+
+- Passed modern and legacy stdio tests, an offline archive run built with both existing adapter directories absent, and native macOS CLI simulations.
+- Claude Code and Codex checks covered cross-host storage, approvals and denials, restart and resume, and removal alongside a second registration.
+- OpenCode V2 discovered all five tools and verified independent project stores.
+- Pi’s built-in MCP client exercised the four memory operations, provenance, Logslines, workspace isolation, restart, and unregistering.
+- Claude Code, Codex, OpenCode V2, and Pi exercised configured context.
+- Hermes Agent discovered all five tools from its YAML registration.
+
 ## 0.11.0 - Project work summaries and startup briefs
 
 ### Updated components

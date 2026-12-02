@@ -18,6 +18,7 @@
 
 - Standalone MCP retention now advertises potentially destructive updates because patches can replace existing memory fields; removal remains potentially destructive and context/read tools remain read-only.
 - Updated the root and independent `nmnm-claude` dependency locks to patched `cross-spawn`, with a temporary root override for OpenCode's pinned transitive dependency. `nmnm-claude`'s package and plugin manifest advance together to `0.3.1` so copied marketplace installations can adopt the updated dependency lock. Existing adapter implementations and the production audit gate remain unchanged.
+- OpenCode V1 compatibility checks prepare the native host's plugin dependencies in a disposable directory before running native and terminal tests, avoiding startup stalls in its background installer.
 
 ### Verification
 

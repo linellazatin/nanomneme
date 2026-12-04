@@ -189,6 +189,20 @@ test('shared validation gates CI and release on Pi compatibility alongside locke
   assert.doesNotMatch(release, /check-pi-compatibility|pi-compatibility:/);
 });
 
+test('shared validation gates CI and release on Node compatibility through the latest stable major', () => {
+  const ci = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
+  const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
+  assert.match(ci, /node-compatibility:/);
+  assert.match(ci, /fail-fast: false/);
+  for (const version of ['22.19.0', '23', '24', '25', '26']) assert.ok(ci.includes(`'${version}'`));
+  for (const version of ['20.19.0', '21', '27']) assert.ok(!ci.includes(`'${version}'`));
+  assert.match(ci, /node scripts\/check-node-compatibility\.js/);
+  const runner = readFileSync(new URL('../scripts/check-node-compatibility.js', import.meta.url), 'utf8');
+  assert.match(runner, /process\.versions\.node/);
+  assert.match(runner, /\['test'\]/);
+  assert.doesNotMatch(release, /check-node-compatibility|node-compatibility:/);
+});
+
 test('CI and release require credential-free native and rendered OpenCode compatibility', () => {
   const validation = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
   const workflow = validation.match(/\n  opencode-compatibility:\n([\s\S]*?)(?=\n  validate:)/)?.[1];

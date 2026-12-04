@@ -120,6 +120,24 @@ jobs:
       - name: Ensure tracked dependency metadata is unchanged
         run: git diff --exit-code -- package.json package-lock.json adapters/pi/package.json
 
+  node-compatibility:
+    name: Node ${{ matrix.node }} (repository tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # Exact engine floor, then every major through the latest stable Node.
+        node: ['22.19.0', '23', '24', '25', '26']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-node-compatibility.js "${{ matrix.node }}"
+
   ui:
     name: Rendered UI checks
     runs-on: ubuntu-24.04

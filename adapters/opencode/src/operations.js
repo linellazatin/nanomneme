@@ -13,11 +13,39 @@ export const TOOL_DEFINITIONS = [
   { name: 'remove_memory', label: 'Remove Memory', description: 'Soft-remove a nanomneme memory by ID.', fields: ['id'] },
 ];
 
+const MAX_TOOL_RESULT_BYTES = 50 * 1024;
+
+function preview(value) {
+  if (typeof value !== 'string') return value;
+  const characters = Array.from(value);
+  return characters.length > 240 ? characters.slice(0, 240).join('') + '...' : value;
+}
+
+function memorySummary(memory) {
+  return Object.fromEntries([
+    ['id', preview(memory.id)], ['scope', preview(memory.scope)], ['kind', preview(memory.kind)],
+    ['namespace', preview(memory.namespace)], ['updated_at', preview(memory.updated_at)],
+    ['content_preview', preview(memory.content)],
+  ].filter(([, value]) => value !== undefined));
+}
+
 function response(result) {
-  return {
-    text: JSON.stringify(result),
-    details: result ?? {},
+  const text = JSON.stringify(result);
+  const originalBytes = Buffer.byteLength(text, 'utf8');
+  if (originalBytes <= MAX_TOOL_RESULT_BYTES) return { text, details: result ?? {} };
+  // Bound before bridge serialization: a committed write must not overflow stdout.
+  const summary = {
+    truncated: true, original_bytes: originalBytes, limit_bytes: MAX_TOOL_RESULT_BYTES,
+    guidance: 'Only the response was truncated; stored data is complete. Narrow retrieval or use the core CLI/export for full records. Do not retry a successful create.',
   };
+  if (Array.isArray(result?.items)) {
+    summary.total = result.total;
+    summary.returned_items = result.items.length;
+    summary.items = result.items.map(memorySummary);
+    while (summary.items.length && Buffer.byteLength(JSON.stringify(summary), 'utf8') > MAX_TOOL_RESULT_BYTES) summary.items.pop();
+    summary.returned_items = summary.items.length;
+  } else if (result?.id) summary.memory = memorySummary(result);
+  return { text: JSON.stringify(summary), details: summary };
 }
 
 function input(params, fields) {

@@ -33,8 +33,8 @@ export function storeContext({ directory, home, platform } = {}) {
 // than throw into the host.
 const TOOL_OPERATIONS = { retain_memory: 'retain', recall_memory: 'recall', retrieve_memory: 'retrieve', remove_memory: 'remove' };
 
-// A spawn failure means the bridge process, and with it the Node-side observer, provably never
-// ran, so the Bun host records the one failed outcome itself for operations that are logged.
+// A spawn error without a child PID means the Node-side observer never ran, so the Bun host
+// records the one failed outcome itself for operations that are logged.
 // Later transport failures (non-zero exit, invalid JSON) are ambiguous: the bridge may already
 // have recorded the true terminal outcome, so they stay unlogged to avoid contradicting records.
 function spawnFailureTarget(request) {
@@ -59,21 +59,26 @@ function logSpawnFailure(request, error, logger) {
   } catch { /* A diagnostic failure must not change the transport result. */ }
 }
 
+function transportFailure(message) {
+  return { ok: false, error: `${message}; bridge started, outcome unknown; check the store before retrying writes` };
+}
+
 export function runBridge(request, { execPath, logger } = {}) {
   const child = spawnSync(execPath ?? resolveNode(), [bridge], {
     encoding: 'utf8',
     input: JSON.stringify(request),
   });
   if (child.error) {
+    if (child.pid) return transportFailure(child.error.message);
     logSpawnFailure(request, child.error, logger);
     return { ok: false, error: child.error.message };
   }
   if (child.status !== 0) {
-    return { ok: false, error: child.stderr?.trim() || `nanomneme bridge exited with status ${child.status}` };
+    return transportFailure(child.stderr?.trim() || `nanomneme bridge exited with status ${child.status}`);
   }
   try {
     return JSON.parse(child.stdout);
   } catch {
-    return { ok: false, error: 'nanomneme bridge returned invalid JSON' };
+    return transportFailure('nanomneme bridge returned invalid JSON');
   }
 }

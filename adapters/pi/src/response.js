@@ -2,6 +2,35 @@ export const MAX_TOOL_RESULT_BYTES = 50 * 1024;
 const PREVIEW_CHARACTERS = 240;
 const GUIDANCE = 'Result exceeded the Pi tool-output limit. Narrow retrieval filters/limit or use nmnm CLI for complete inspection.';
 
+export function toolOutputSchemas(Type) {
+  const nullableText = () => Type.Union([Type.String(), Type.Null()]);
+  const memory = Type.Object({
+    id: Type.String(), content: Type.String(), kind: Type.String(),
+    scope: Type.Union([Type.Literal('project'), Type.Literal('global')]),
+    namespace: Type.String(), tags: Type.Array(Type.String()),
+    importance: Type.Number(), confidence: Type.Number(),
+    created_at: Type.String(), updated_at: Type.String(),
+    expires_at: nullableText(), removed_at: nullableText(),
+    metadata: Type.Object({}, { additionalProperties: true }),
+  }, { additionalProperties: false });
+  const retrievedMemory = Type.Object({ ...memory.properties, score: Type.Optional(Type.Number()) }, { additionalProperties: false });
+  const preview = Type.Object(Object.fromEntries(
+    ['id', 'scope', 'kind', 'namespace', 'updated_at', 'content_preview'].map(field => [field, Type.Optional(Type.String())]),
+  ), { additionalProperties: false });
+  const count = () => Type.Integer({ minimum: 0 });
+  const truncated = Type.Object({
+    truncated: Type.Literal(true), original_bytes: count(), limit_bytes: Type.Literal(MAX_TOOL_RESULT_BYTES),
+    guidance: Type.String(), memory: Type.Optional(preview), total: Type.Optional(count()),
+    returned_items: Type.Optional(count()), items: Type.Optional(Type.Array(preview)),
+  }, { additionalProperties: false });
+  return {
+    retain: Type.Union([memory, truncated]),
+    recall: Type.Union([memory, Type.Null(), truncated]),
+    retrieve: Type.Union([Type.Object({ total: count(), items: Type.Array(retrievedMemory) }, { additionalProperties: false }), truncated]),
+    remove: Type.Union([Type.Object({ id: Type.String(), mode: Type.Literal('soft'), removed_at: Type.String() }, { additionalProperties: false }), Type.Null(), truncated]),
+  };
+}
+
 function bytes(value) {
   return Buffer.byteLength(value, 'utf8');
 }
@@ -58,6 +87,7 @@ export function toolResponse(result) {
   if (originalBytes <= MAX_TOOL_RESULT_BYTES) {
     return {
       content: [{ type: 'text', text: original }],
+      structuredContent: JSON.parse(original),
       details: { truncated: false, originalBytes, limitBytes: MAX_TOOL_RESULT_BYTES },
     };
   }
@@ -66,6 +96,7 @@ export function toolResponse(result) {
   if (bytes(summary) > MAX_TOOL_RESULT_BYTES) summary = JSON.stringify(diagnostics(originalBytes));
   return {
     content: [{ type: 'text', text: summary }],
+    structuredContent: JSON.parse(summary),
     details: { truncated: true, originalBytes, limitBytes: MAX_TOOL_RESULT_BYTES },
   };
 }

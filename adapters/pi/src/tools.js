@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 
 import { getPiLogger, piSessionId } from './logslines.js';
-import { toolResponse } from './response.js';
+import { toolOutputSchemas, toolResponse } from './response.js';
 import { databasePath, runMemory } from './store.js';
 
 function store(Type) {
@@ -56,6 +56,7 @@ function requireTrustedProject(ctx, store) {
 }
 
 export function registerPiTools(pi, Type, options = {}) {
+  const outputs = toolOutputSchemas(Type);
   const logger = options.logger ?? getPiLogger();
   const observe = (ctx, operation, selectStore, execute) => logger.run({ operation, session_id: piSessionId(ctx) }, observation => {
     const selectedStore = selectStore();
@@ -66,6 +67,8 @@ export function registerPiTools(pi, Type, options = {}) {
   pi.registerTool({
     name: 'retain_memory',
     label: 'Retain Memory',
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    outputSchema: outputs.retain,
     description: 'Create a nanomneme memory with nonempty content and omit id. To patch or restore an existing memory, supply its returned id and original scope. Omit unnecessary optional fields; defaults apply on creation and omitted fields are preserved on patches. Minimal create: {"content":"Use SQLite for storage."}.',
     parameters: Type.Object({
       content: Type.Optional(Type.String({ minLength: 1, description: 'Memory text; must contain non-whitespace, well-formed Unicode. Required for creation; optional for patches.' })),
@@ -88,6 +91,8 @@ export function registerPiTools(pi, Type, options = {}) {
   pi.registerTool({
     name: 'recall_memory',
     label: 'Recall Memory',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    outputSchema: outputs.recall,
     description: 'Read one active nanomneme memory by ID.',
     parameters: Type.Object({ id: Type.String(), store: store(Type) }),
     async execute(_id, params, _signal, _update, ctx) {
@@ -101,6 +106,8 @@ export function registerPiTools(pi, Type, options = {}) {
   pi.registerTool({
     name: 'retrieve_memory',
     label: 'Retrieve Memory',
+    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    outputSchema: outputs.retrieve,
     description: 'Search or list active nanomneme memories.',
     parameters: Type.Object({
       query: Type.Optional(Type.String()), store: store(Type), kind: Type.Optional(Type.String()), scope: Type.Optional(Type.String()),
@@ -119,6 +126,8 @@ export function registerPiTools(pi, Type, options = {}) {
   pi.registerTool({
     name: 'remove_memory',
     label: 'Remove Memory',
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    outputSchema: outputs.remove,
     description: 'Soft-remove a nanomneme memory by ID.',
     parameters: Type.Object({ id: Type.String(), store: store(Type) }),
     async execute(_id, params, _signal, _update, ctx) {

@@ -11,11 +11,23 @@ test('preserves ordinary model-visible JSON exactly', () => {
   const result = { id: 'abc', content: 'small', metadata: { source: 'pi' } };
   const response = toolResponse(result);
   assert.equal(visibleText(response), JSON.stringify(result));
+  assert.deepEqual(response.structuredContent, result);
   assert.deepEqual(response.details, {
     truncated: false,
     originalBytes: Buffer.byteLength(JSON.stringify(result), 'utf8'),
     limitBytes: MAX_TOOL_RESULT_BYTES,
   });
+});
+
+test('model and structured results share the exact UTF-8 byte boundary', () => {
+  const overhead = Buffer.byteLength(JSON.stringify({ id: 'limit', content: '' }));
+  for (const extra of [0, 1]) {
+    const response = toolResponse({ id: 'limit', content: 'x'.repeat(MAX_TOOL_RESULT_BYTES - overhead + extra) });
+    assert.equal(response.details.originalBytes, MAX_TOOL_RESULT_BYTES + extra);
+    assert.equal(response.details.truncated, extra === 1);
+    assert.deepEqual(response.structuredContent, JSON.parse(visibleText(response)));
+    assert.ok(Buffer.byteLength(JSON.stringify(response.structuredContent)) <= MAX_TOOL_RESULT_BYTES);
+  }
 });
 
 test('summarizes an oversized memory as bounded valid JSON', () => {
@@ -59,6 +71,18 @@ test('measures multibyte overflow in UTF-8 bytes', () => {
   const response = toolResponse(result);
   assert.equal(JSON.parse(visibleText(response)).truncated, true);
   assert.ok(Buffer.byteLength(visibleText(response), 'utf8') <= MAX_TOOL_RESULT_BYTES);
+});
+
+test('structured results match bounded model-visible JSON, including null and truncation', () => {
+  for (const result of [null, { total: 0, items: [] },
+    { id: 'removed', mode: 'soft', removed_at: '2026-12-03T00:00:00.000Z' },
+    { id: 'large', content: '界'.repeat(MAX_TOOL_RESULT_BYTES) },
+    { total: 2, items: [{ id: 'large', content: 'x'.repeat(MAX_TOOL_RESULT_BYTES) }] },
+    { payload: 'z'.repeat(MAX_TOOL_RESULT_BYTES * 2) }]) {
+    const response = toolResponse(result);
+    assert.deepEqual(response.structuredContent, JSON.parse(visibleText(response)));
+    assert.ok(Buffer.byteLength(JSON.stringify(response.structuredContent)) <= MAX_TOOL_RESULT_BYTES);
+  }
 });
 
 test('uses a bounded minimal fallback for unknown oversized shapes', () => {

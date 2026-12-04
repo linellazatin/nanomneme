@@ -43,6 +43,71 @@ test('registerPiTools exposes the nanomneme 4Rs', () => {
   assert.equal(Object.hasOwn(tools.get('retain_memory').parameters.properties, 'store'), false);
 });
 
+test('Pi tool annotations distinguish local reads, creation/patching, and soft removal', () => {
+  const tools = registeredTools();
+  for (const [name, readOnlyHint, destructiveHint, idempotentHint] of [
+    ['retain_memory', false, true, false], ['recall_memory', true, false, true],
+    ['retrieve_memory', true, false, true], ['remove_memory', false, true, true],
+  ]) assert.deepEqual(tools.get(name).annotations, { readOnlyHint, destructiveHint, idempotentHint, openWorldHint: false });
+});
+
+test('Pi output schemas cover structured CRUD, missing records, and bounded summaries', async () => {
+  const cwd = temporaryDirectory('nmnm-pi-output-schema-');
+  try {
+    const tools = registeredTools();
+    const call = async (name, params) => {
+      const tool = tools.get(name);
+      assert.ok(tool.outputSchema, `${name} must declare its script result`);
+      const result = await executeRaw(tool, params, cwd);
+      assert.deepEqual(result.structuredContent, JSON.parse(result.content[0].text));
+      assert.equal(Check(tool.outputSchema, result.structuredContent), true, `${name}: ${JSON.stringify(result.structuredContent).slice(0, 500)}`);
+      assert.ok(Buffer.byteLength(JSON.stringify(result.structuredContent)) <= MAX_TOOL_RESULT_BYTES);
+      return result.structuredContent;
+    };
+    const missing = '00000000-0000-4000-8000-000000000001';
+    assert.equal(await call('recall_memory', { id: missing }), null);
+    assert.equal(await call('remove_memory', { id: missing }), null);
+    assert.deepEqual(await call('retrieve_memory', {}), { total: 0, items: [] });
+    const record = await call('retain_memory', { content: 'Structured memory' });
+    assert.equal((await call('recall_memory', { id: record.id })).content, record.content);
+    assert.equal((await call('retrieve_memory', {})).total, 1);
+    assert.equal((await call('remove_memory', { id: record.id })).mode, 'soft');
+    assert.equal(await call('recall_memory', { id: record.id }), null);
+    const large = await call('retain_memory', { content: '界'.repeat(MAX_TOOL_RESULT_BYTES) });
+    assert.equal(large.truncated, true);
+    assert.equal((await call('recall_memory', { id: large.memory.id })).truncated, true);
+    const page = await call('retrieve_memory', {});
+    assert.equal(page.truncated, true);
+    assert.equal(page.total, 1);
+    assert.equal(page.returned_items, page.items.length);
+    for (const tool of tools.values()) {
+      assert.equal(Check(tool.outputSchema, 'JSON string'), false);
+      assert.equal(Check(tool.outputSchema, { truncated: true }), false);
+    }
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('Pi retrieval output schema accepts transient BM25 scores only on retrieved items', async () => {
+  const cwd = temporaryDirectory('nmnm-pi-search-output-schema-');
+  try {
+    const tools = registeredTools();
+    const record = await execute(tools.get('retain_memory'), { content: 'Searchable schema sentinel' }, cwd);
+    const retrieval = tools.get('retrieve_memory');
+    const result = await executeRaw(retrieval, { query: 'searchable' }, cwd);
+    assert.equal(result.structuredContent.total, 1);
+    assert.ok(result.structuredContent.items[0].score < 0);
+    assert.equal(Check(retrieval.outputSchema, result.structuredContent), true);
+    assert.deepEqual(result.structuredContent, JSON.parse(result.content[0].text));
+    const ordinary = await executeRaw(retrieval, {}, cwd);
+    assert.equal(Object.hasOwn(ordinary.structuredContent.items[0], 'score'), false);
+    assert.equal(Check(retrieval.outputSchema, ordinary.structuredContent), true);
+    assert.equal(Check(retrieval.outputSchema, { total: 1, items: [{ ...record, score: 'not a number' }] }), false);
+    for (const name of ['retain_memory', 'recall_memory']) {
+      assert.equal(Check(tools.get(name).outputSchema, { ...record, score: -0.000001 }), false);
+    }
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
 test('Pi retain schema exposes canonical inputs and create/patch guidance', () => {
   const tool = registeredTools().get('retain_memory');
   const schema = tool.parameters;

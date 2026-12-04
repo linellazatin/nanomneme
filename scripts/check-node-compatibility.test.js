@@ -10,7 +10,7 @@ import { NODE_LANES, satisfiesNodeLane } from './check-node-compatibility.js';
 const script = fileURLToPath(new URL('./check-node-compatibility.js', import.meta.url));
 
 test('Node compatibility lanes cover the engine floor through the latest stable major', () => {
-  assert.deepEqual(NODE_LANES, ['22.19.0', '23', '24', '25', '26']);
+  assert.deepEqual(NODE_LANES, ['22.19.0', '24', '25', '26']);
   assert.equal(satisfiesNodeLane('22.19.0', '22.19.0'), true);
   assert.equal(satisfiesNodeLane('22.19.0', '22.19.1'), false);
   assert.equal(satisfiesNodeLane('23', '23.11.1'), true);
@@ -39,7 +39,7 @@ if (process.argv[2] === 'test') {
 
 test('Node compatibility runner rejects obsolete, below-floor, or unreviewed selectors before running tests', t => {
   const host = fixture(t);
-  for (const args of [[], ['latest'], ['20.19.0'], ['21'], ['27'], ['22.19.0', 'extra']]) {
+  for (const args of [[], ['latest'], ['20.19.0'], ['21'], ['23'], ['27'], ['22.19.0', 'extra']]) {
     const result = spawnSync(process.execPath, [join(host.root, 'scripts/check-node-compatibility.js'), ...args], { encoding: 'utf8', env: host.env });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Usage: node scripts\/check-node-compatibility\.js/);

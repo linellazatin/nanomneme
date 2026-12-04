@@ -127,8 +127,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Exact engine floor, then every major through the latest stable Node.
-        node: ['22.19.0', '23', '24', '25', '26']
+        # Exact engine floor and newer stable majors; Node 23 lacks built-in FTS5.
+        node: ['22.19.0', '24', '25', '26']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

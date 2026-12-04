@@ -207,8 +207,10 @@ test('shared validation gates CI and release on Node compatibility through the l
   const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
   assert.match(ci, /node-compatibility:/);
   assert.match(ci, /fail-fast: false/);
-  for (const version of ['22.19.0', '23', '24', '25', '26']) assert.ok(ci.includes(`'${version}'`));
-  for (const version of ['20.19.0', '21', '27']) assert.ok(!ci.includes(`'${version}'`));
+  const workflow = ci.split('\n  node-compatibility:')[1].split('\n  ui:')[0];
+  assert.doesNotMatch(workflow, /continue-on-error/);
+  for (const version of ['22.19.0', '24', '25', '26']) assert.ok(workflow.includes(`'${version}'`));
+  for (const version of ['20.19.0', '21', '23', '27']) assert.ok(!workflow.includes(`'${version}'`));
   assert.match(ci, /node scripts\/check-node-compatibility\.js/);
   const runner = readFileSync(new URL('../scripts/check-node-compatibility.js', import.meta.url), 'utf8');
   assert.match(runner, /process\.versions\.node/);

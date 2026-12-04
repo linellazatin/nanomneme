@@ -4,7 +4,7 @@
 
 ## Install
 
-Requires Node.js 22.19+ and Pi 1.0.0+. The optional host peer declares this floor without installing a separate Pi host; Pi supplies the runtime modules. See [Boundaries](#boundaries) for compatibility and live-test limits. Install the public package:
+Requires Node.js 22.19+ (excluding Node 23, which lacks built-in FTS5) and Pi 1.0.0+. The optional host peer declares this floor without installing a separate Pi host; Pi supplies the runtime modules. See [Boundaries](#boundaries) for compatibility and live-test limits. Install the public package:
 
 ```sh
 pi install npm:@openlines/nmnm-pi

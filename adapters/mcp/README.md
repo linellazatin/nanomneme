@@ -1,6 +1,6 @@
 # nmnm-mcp
 
-Standalone Nanomneme memory server for local stdio MCP clients. Requires Node.js 22.19.0 or newer with built-in SQLite and FTS5. Project and global storage are supported on macOS and Linux.
+Standalone Nanomneme memory server for local stdio MCP clients. Requires Node.js 22.19.0 or newer (excluding Node 23, which lacks built-in FTS5) with built-in SQLite and FTS5. Project and global storage are supported on macOS and Linux.
 
 ## Install
 

@@ -27,7 +27,7 @@ Corrections preserve source/receipts and format; adapters own capture and delive
 
 ## Installation and usage
 
-Requires Node.js 22.19.0 or later and the built-in `node:sqlite` runtime with FTS5.
+Requires Node.js 22.19.0 or later (excluding Node 23, which lacks built-in FTS5) and the built-in `node:sqlite` runtime with FTS5.
 
 Core is independently installable and does not require this CLI.
 

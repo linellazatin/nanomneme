@@ -27,7 +27,7 @@ Adapters own generation, capture authorization and timing; core performs no infe
 
 ## Installation and usage
 
-Requires Node.js 22.13+ with FTS5 in built-in `node:sqlite`. The official macOS arm64 Node 22.13.0 binary lacks FTS5; use an FTS5-capable build. Node 22.19.0 is verified compatible.
+Requires Node.js 22.13+ (excluding Node 23, which lacks built-in FTS5) with FTS5 in built-in `node:sqlite`. The official macOS arm64 Node 22.13.0 binary lacks FTS5; use an FTS5-capable build. Node 22.19.0 is verified compatible.
 
 ```sh
 npm install @openlines/nmnm-core

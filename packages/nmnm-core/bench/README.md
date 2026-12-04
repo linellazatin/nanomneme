@@ -1,6 +1,6 @@
 # Core benchmark
 
-Developer-only; excluded from published core files. Run from repository root with Node.js 22.19.0+ and SQLite/FTS5. Runners create private synthetic databases, delete them afterward and never overwrite results. Never supply personal stores.
+Developer-only; excluded from published core files. Run from repository root with Node.js 22.19.0+ (excluding Node 23, which lacks built-in FTS5) and SQLite/FTS5. Runners create private synthetic databases, delete them afterward and never overwrite results. Never supply personal stores.
 
 ## Run and compare
 

@@ -37,7 +37,7 @@ No extra inference or transcript reads. See the [overview and matrix](https://gi
 
 ## Install
 
-Registry examples use the published package. For unpublished changes, load the local checkout by directory. Use OpenCode 2.0.0 or later and Node.js 22.19+ with built-in SQLite/FTS5 on the server's `PATH` (or `NMNM_NODE`). The Node engine permits 22.13+ with FTS5, but stock 22.13.0 lacks it.
+Registry examples use the published package. For unpublished changes, load the local checkout by directory. Use OpenCode 2.0.0 or later and Node.js 22.19+ (excluding Node 23, which lacks built-in FTS5) with built-in SQLite/FTS5 on the server's `PATH` (or `NMNM_NODE`). The Node engine permits 22.13+ with FTS5, but stock 22.13.0 lacks it.
 
 Configure the server in `opencode.json(c)`:
 

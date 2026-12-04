@@ -20,7 +20,7 @@ Optional paid Bedrock checks use `NMNM_OPENCODE_LIVE_MODEL` with a valid model a
 
 ## Requirements and architecture
 
-- Node.js 22.13+ with FTS5 in built-in `node:sqlite` (22.19.0 is tested), available on `PATH` (or set `NMNM_NODE` to its absolute path).
+- Node.js 22.13+ (excluding Node 23, which lacks built-in FTS5) with FTS5 in built-in `node:sqlite` (22.19.0 is tested), available on `PATH` (or set `NMNM_NODE` to its absolute path).
 - OpenCode 2.0.0 or later. See the reviewed host selections above; the floor is not a guarantee for every later host.
 
 OpenCode's Bun host lacks `node:sqlite`; its `bun:sqlite` is incompatible with core. Plugins therefore import only core's SQLite-free logging subpath and delegate persistence to Node:

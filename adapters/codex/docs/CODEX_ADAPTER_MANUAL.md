@@ -2,7 +2,7 @@
 
 ## Scope
 
-The Codex adapter provides four local stdio MCP tools on macOS/Linux using Node 22.19+ with built-in SQLite/FTS5. Direct registration uses a stable absolute launcher path and Codex's session directory. User-level context hooks deliver startup memory context, autoretention guidance and optional prompt reinjection. All model-facing persistence remains MCP; context hooks only read existing stores and maintain disposable cadence state. No core, CLI, UI or database migration is required.
+The Codex adapter provides four local stdio MCP tools on macOS/Linux using Node 22.19+ (excluding Node 23, which lacks built-in FTS5) with built-in SQLite/FTS5. Direct registration uses a stable absolute launcher path and Codex's session directory. User-level context hooks deliver startup memory context, autoretention guidance and optional prompt reinjection. All model-facing persistence remains MCP; context hooks only read existing stores and maintain disposable cadence state. No core, CLI, UI or database migration is required.
 
 ## Install
 

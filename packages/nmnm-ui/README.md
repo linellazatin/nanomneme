@@ -54,7 +54,7 @@ Initial launch before registering a store; screenshots use disposable sample mem
 
 Requirements:
 
-- Node.js `22.19.0` or newer with built-in `node:sqlite` and FTS5.
+- Node.js `22.19.0` or newer (excluding Node 23, which lacks built-in FTS5) with built-in `node:sqlite` and FTS5.
 - The CLI with its UI dependency, or a repository checkout with workspace dependencies installed through `npm install`. Dependency requirements are recorded in the package manifests.
 - Existing compatible Nanomneme database; adding a store never creates it.
 - Browser with JavaScript and tab-session storage enabled.
@@ -109,7 +109,7 @@ node packages/nmnm-ui/bin/nmnm-ui.js --port 8080 --no-auto
 - UI imports dynamically only for `nmnm ui`. Installing it does not start a daemon, server, or browser; terminal memory commands do not load UI.
 - UI exports `launchWorkbench(args, { command })` from its package root; standalone and CLI launch share flags, browser dispatch, and shutdown.
 - npm package contents include `bin/`, four explicitly listed runtime files in `src/`, `public/`, the web standards guide, README, and licenses. Tests, README screenshots, and build-only `src/ui-logger.js` are excluded; screenshots are available in the repository.
-- CLI/UI require Node `22.19.0` or newer; independently installed core retains its own runtime requirement.
+- CLI/UI require Node `22.19.0` or newer (excluding Node 23, which lacks built-in FTS5); independently installed core retains its own runtime requirement.
 - Package manifests and the changelog record releases; publication remains a separate maintainer action. Use installed version output to distinguish a registry installation from a checkout.
 - For subsequent releases, publish any new core version first, then UI, then CLI. Validate tarballs before publishing; do not republish an existing version.
 - Existing tagged-release workflow also publishes UI before CLI. Publication remains a separate maintainer action.

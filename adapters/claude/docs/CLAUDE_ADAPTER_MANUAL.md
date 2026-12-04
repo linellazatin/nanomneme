@@ -6,7 +6,7 @@
 
 The plugin lives at `adapters/claude` inside the nanomneme monorepo. Claude Code installs plugins through a **marketplace** (`.claude-plugin/marketplace.json`), which this repo ships at its root; the plugin manifest (`adapters/claude/.claude-plugin/plugin.json`) alone only supports local dev loading. On enable, Claude reads the bundled `.mcp.json`, `hooks/hooks.json`, `skills/memory-guide/SKILL.md`, and `commands/memory.md`.
 
-**Prerequisites:** Claude Code 2.1.196 or later and Node.js 22.13+ (built-in `node:sqlite` with FTS5). Upgrade Claude Code before installing or updating the plugin. Hosts before 2.1.76 can reject the whole hook file because they do not recognize `PostCompact`, even when capture is off. Claude Code 2.1.195 loads the hooks but does not send the `prompt_id` needed to match compaction events. The plugin runs Node subprocesses with full local-system access; opt-in PostCompact capture can write project summaries.
+**Prerequisites:** Claude Code 2.1.196 or later and Node.js 22.13+ with FTS5 in built-in `node:sqlite` (excluding Node 23, whose official builds lack FTS5). Upgrade Claude Code before installing or updating the plugin. Hosts before 2.1.76 can reject the whole hook file because they do not recognize `PostCompact`, even when capture is off. Claude Code 2.1.195 loads the hooks but does not send the `prompt_id` needed to match compaction events. The plugin runs Node subprocesses with full local-system access; opt-in PostCompact capture can write project summaries.
 
 ### Option A: Install from the marketplace (recommended)
 

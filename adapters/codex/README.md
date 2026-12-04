@@ -27,7 +27,7 @@ Existing marketplace-plugin users must follow the [migration procedure](docs/COD
 
 ### First-time installation
 
-Check out the repository at a stable path without spaces and run these commands from its root with Node 22.19+ and Codex available. The checkout restriction avoids existing repository-test URL handling failures; the direct adapter entrypoints themselves support spaced installation paths.
+Check out the repository at a stable path without spaces and run these commands from its root with Node 22.19+ (excluding Node 23, which lacks built-in FTS5) and Codex available. The checkout restriction avoids existing repository-test URL handling failures; the direct adapter entrypoints themselves support spaced installation paths.
 
 ```sh
 npm ci

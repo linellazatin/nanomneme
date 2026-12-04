@@ -86,7 +86,7 @@ Memory fields, IDs, queries, filters, paths, prompts, and stack traces are not a
 
 ## When regeneration is required
 
-Use `npm run logslines:build` for routine maintenance. It checks all four runtimes, regenerates only stale outputs, rechecks, and validates standalone installed packages even when the bundles were already current. Node 22.19+, npm, and installed repository dependencies are required; package validation may need npm registry access. It does not fetch upstream Logslines or prepare/reinstall Codex.
+Use `npm run logslines:build` for routine maintenance. It checks all four runtimes, regenerates only stale outputs, rechecks, and validates standalone installed packages even when the bundles were already current. Node 22.19+ (excluding Node 23, which lacks built-in FTS5), npm, and installed repository dependencies are required; package validation may need npm registry access. It does not fetch upstream Logslines or prepare/reinstall Codex.
 
 - `up-to-date`: all runtimes already match current inputs.
 - `updated`: stale bundles were regenerated and rechecked.

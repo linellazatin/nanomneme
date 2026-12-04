@@ -39,7 +39,7 @@ Use the agent path for deterministic CLI calls, stable JSON responses, explicit 
 
 ### Requirements and installation
 
-CLI/UI require Node.js 22.19.0 or later with FTS5 available in the built-in `node:sqlite` module; independently installed core supports 22.13 or later with FTS5. Node.js 22.19.0 is tested; the official macOS arm64 Node.js 22.13.0 build lacks FTS5 and cannot run core. Install the CLI for terminal or agent use:
+CLI/UI require Node.js 22.19.0 or later with FTS5 available in the built-in `node:sqlite` module; independently installed core supports 22.13 or later with FTS5. Both exclude Node 23 because its official builds lack built-in FTS5. Node.js 22.19.0 is tested; the official macOS arm64 Node.js 22.13.0 build also lacks FTS5 and cannot run core. Install the CLI for terminal or agent use:
 
 ```sh
 npm install --global @openlines/nmnm-cli

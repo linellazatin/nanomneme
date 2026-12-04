@@ -16,6 +16,7 @@
 
 ### Breaking
 
+- **Node.js:** All component engine ranges now exclude Node 23. Its official builds lack FTS5 in built-in `node:sqlite`, so they cannot run nanomneme. Existing minimums are unchanged; use a supported FTS5-capable Node 22 or Node 24+ runtime.
 - **Pi:** `nmnm-pi` requires **Pi 1.0.0 or later**, with the same minimum for its optional host peer and required TUI peer. Upgrade older hosts before updating the adapter.
 - **Pi codemode:** Memory tools now return objects or `null` instead of JSON strings in codemode. Remove `JSON.parse` around tool calls. Direct model-facing JSON is unchanged.
 - **OpenCode:** `nmnm-opencode` requires **OpenCode 2.0.0 or later**. V1 support and the `NanomnemePlugin` and `nanomnemeTui` named exports are removed. Upgrade the host, replace singular `plugin` entries with `plugins`, and remove old file-based registrations. If you explicitly configure the TUI, move its registration from `tui.jsonc` to global `cli.json`. Existing stores, settings and pins need no migration.
@@ -34,6 +35,7 @@
 - Output schemas for all four `nmnm-pi` memory tools, with identical bounded text/structured values, missing-target nulls and oversized-result summaries. Neither channel exposes unbounded originals.
 - Blocking `nmnm-pi` lanes cover exact 1.0.0 and patch lines through 1.8, replacing pre-floor lanes. Full release-cohort pinning/verification prevents older caret dependencies from retaining newer internals. Modern lanes require threading tests; exact-floor/current lanes require the selected CLI's seven-case native compaction probe. Missing, skipped or empty required suites fail.
 - Blocking `nmnm-opencode` lanes cover 2.0.0, 2.0.29, 2.3.0 and 2.4.4. Each requires native tool/RPC routing, brief delivery, compaction capture and a connected terminal with live reload.
+- Blocking Node compatibility CI runs the full repository suite and generated-runtime checks on the exact Node 22.19.0 engine floor and Node 24, 25 and 26 for PRs, main and tagged releases. The runner verifies the installed version; regression tests cover lane selection and engine ranges. Node 23 is excluded because its official builds lack built-in FTS5.
 
 ### Fixed
 

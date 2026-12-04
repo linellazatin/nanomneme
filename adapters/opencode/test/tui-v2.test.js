@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import plugin, { nanomnemeTui } from '../tui.js';
+import plugin from '../tui.js';
 
 function fixture(steps = []) {
   const calls = [], dialogs = [], toasts = [];
@@ -31,9 +31,9 @@ const choose = title => options => {
   return option.value;
 };
 
-test('dual TUI entry registers V2 promise dialogs and keeps the V1 callback', async () => {
-  assert.equal(plugin.tui, nanomnemeTui);
-  assert.equal(typeof plugin.setup, 'function');
+test('TUI entry requires V2 and registers promise dialogs', async () => {
+  assert.equal(plugin.tui, undefined);
+  assert.throws(() => plugin.setup({}), /requires OpenCode 2\.0\.0/);
   const f = fixture();
   const dispose = await plugin.setup(f.api);
   assert.equal(f.command().id, 'nmnm-opencode.browser');
@@ -46,6 +46,27 @@ test('dual TUI entry registers V2 promise dialogs and keeps the V1 callback', as
   assert.equal(f.calls[0].options.signal.aborted, true);
   await f.command().run();
   assert.equal(f.dialogs.length, 1);
+});
+
+test('V2 browser binds inside the app slot when the floor host has no keymap provider during setup', async () => {
+  const f = fixture();
+  const bind = f.api.keymap.layer;
+  let claim, mounted = false, released = false;
+  f.api.keymap.layer = factory => {
+    if (!mounted) throw new Error('Keymap.Provider is missing');
+    bind(factory);
+  };
+  f.api.ui.slot = options => { claim = options; return () => { released = true; }; };
+  const dispose = await plugin.setup(f.api);
+  assert.equal(f.command(), undefined);
+  assert.equal(claim.append, 'app');
+  mounted = true;
+  assert.equal(claim.render(), null);
+  await f.command().run();
+  assert.equal(f.dialogs.length, 1);
+  dispose();
+  assert.equal(released, true);
+  assert.equal(f.calls[0].options.signal.aborted, true);
 });
 
 test('V2 browser navigates, restores selected ID, pins, and cancels removal without mutation', async () => {

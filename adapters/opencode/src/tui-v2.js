@@ -99,12 +99,20 @@ export function setupTuiV2(api) {
       if (!disposed) await dialog('alert', { title: 'Nanomneme browser error', message: error.message });
     } finally { running = false; }
   }
+  const bind = () => api.keymap.layer(() => ({ mode: 'global', commands: [{ id: 'nmnm-opencode.browser', title: 'Nanomneme Memory Browser', description: 'Browse and manage the project and global memory stores', group: 'Memory', bind: 'ctrl+alt+m', palette: true, run }], bindings: ['nmnm-opencode.browser'] }));
+  let releaseSlot;
   try {
-    api.keymap.layer(() => ({ mode: 'global', commands: [{ id: 'nmnm-opencode.browser', title: 'Nanomneme Memory Browser', description: 'Browse and manage the project and global memory stores', group: 'Memory', bind: 'ctrl+alt+m', palette: true, run }], bindings: ['nmnm-opencode.browser'] }));
+    try { bind(); }
+    catch (error) {
+      // OpenCode 2.0.0 mounts its keymap provider after plugin setup.
+      if (error?.message !== 'Keymap.Provider is missing' || typeof api.ui.slot !== 'function') throw error;
+      releaseSlot = api.ui.slot({ append: 'app', render() { bind(); return null; } });
+    }
   } catch (error) { browser.dispose(); throw error; }
   return () => {
     disposed = true;
     browser.dispose();
+    releaseSlot?.();
     if (dialogOpen) api.ui.dialog.clear();
   };
 }

@@ -66,25 +66,6 @@ test('capture refuses policy changes, different projects and expired or malforme
   assert.equal(existsSync(f.path), false);
 });
 
-test('V1 capture waits for successful compaction and rejects ordinary text and repeated completion', async t => {
-  const { createCaptureHooksV1 } = await import('../src/capture-hooks.js');
-  const f = fixture(t); f.settings({ summary: { autocapture: { enabled: true } } });
-  const hooks = createCaptureHooksV1(f.ctx);
-  const output = { context: [] }; await hooks['experimental.session.compacting']({ sessionID: 'session' }, output);
-  assert.equal(output.context.length, 1);
-  const instruction = output.context[0];
-  const capture = { token: instruction.match(/NMNM_SUMMARY_([0-9a-f-]+)_BEGIN/)[1], as_of: instruction.match(/"as_of":"([^"]+)"/)[1] };
-  await hooks['experimental.text.complete']({ sessionID: 'session', messageID: 'ordinary' }, { text: body(capture) });
-  await hooks.event({ event: { type: 'message.updated', properties: { info: { sessionID: 'session', id: 'summary', summary: true, role: 'assistant', path: { cwd: f.ctx.cwd } } } } });
-  await hooks['experimental.text.complete']({ sessionID: 'session', messageID: 'summary' }, { text: body(capture) });
-  assert.equal(existsSync(f.path), false);
-  await hooks.event({ event: { type: 'message.updated', properties: { info: { sessionID: 'session', id: 'summary', summary: true, role: 'assistant', path: { cwd: f.ctx.cwd }, time: { completed: Date.now() }, finish: 'stop' } } } });
-  const ended = { event: { type: 'session.compacted', properties: { sessionID: 'session' } } };
-  await hooks.event(ended); await hooks.event(ended);
-  const db = open(f.path, { create: false });
-  try { assert.equal(db.retrieve({ namespace: 'project-summary' }).total, 1); } finally { db.close(); }
-});
-
 test('V2 live completion captures once and rejects failed, opaque or moved results', async t => {
   const { registerCaptureV2 } = await import('../src/capture-hooks.js');
   for (const scenario of ['valid', 'failed', 'opaque', 'moved']) {

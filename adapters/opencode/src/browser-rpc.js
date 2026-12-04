@@ -1,4 +1,4 @@
-// Portable V2 RPC contract. Plain JSON Schema keeps V2 runtime imports out of V1.
+// Portable RPC contract shared by the server and terminal entry points.
 const object = (properties, required = Object.keys(properties)) => ({
   type: 'object', properties, required, additionalProperties: false,
 });

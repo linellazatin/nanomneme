@@ -343,11 +343,12 @@ async function browseMemory({ ctx, home, platform, refresh, status, logger }) {
       state,
       status: () => status(ctx),
       page: () => {
-        const target = browserTarget(state);
-        const result = listResult({ cwd: ctx.cwd, home, platform, target });
-        if (result.items.length === 0 && target.offset > 0) {
-          state.offsets[state.tab] = Math.max(0, target.offset - target.limit);
-          return { result: listResult({ cwd: ctx.cwd, home, platform, target: browserTarget(state) }), pins: browserPins({ cwd: ctx.cwd, home }) };
+        let target = browserTarget(state);
+        let result = listResult({ cwd: ctx.cwd, home, platform, target });
+        while (result.items.length === 0 && target.offset > 0) {
+          state.offsets[state.tab] = Math.max(0, Math.min(target.offset - target.limit, Math.floor((result.total - 1) / target.limit) * target.limit));
+          target = browserTarget(state);
+          result = listResult({ cwd: ctx.cwd, home, platform, target });
         }
         return { result, pins: browserPins({ cwd: ctx.cwd, home }) };
       },

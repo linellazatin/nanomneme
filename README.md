@@ -18,9 +18,9 @@
 ### adapters
 [![nmnm-pi version](https://img.shields.io/npm/v/%40openlines%2Fnmnm-pi?label=pi&logo=pi&color=ffffe0)](https://www.npmjs.com/package/@openlines/nmnm-pi)
 [![nmnm-opencode version](https://img.shields.io/npm/v/%40openlines%2Fnmnm-opencode?label=opencode&logo=opencode&color=ffffff)](https://www.npmjs.com/package/@openlines/nmnm-opencode)
-[![nmnm-claude version](https://img.shields.io/badge/claude-v0.3.1-orange?logo=claudecode)](https://github.com/linellazatin/nanomneme/tree/main/adapters/claude)
-[![nmnm-codex version](https://img.shields.io/badge/codex-v0.4.0-black?logo=gnometerminal)](https://github.com/linellazatin/nanomneme/tree/main/adapters/codex)
-[![nmnm-mcp version](https://img.shields.io/badge/local_mcp-v0.1.0-white?logo=modelcontextprotocol)](https://github.com/linellazatin/nanomneme/tree/main/adapters/mcp)
+[![nmnm-claude version](https://img.shields.io/badge/claude-v0.3.2-orange?logo=claudecode)](https://github.com/linellazatin/nanomneme/tree/main/adapters/claude)
+[![nmnm-codex version](https://img.shields.io/badge/codex-v0.4.1-black?logo=gnometerminal)](https://github.com/linellazatin/nanomneme/tree/main/adapters/codex)
+[![nmnm-mcp version](https://img.shields.io/badge/local_mcp-v0.1.1-white?logo=modelcontextprotocol)](https://github.com/linellazatin/nanomneme/tree/main/adapters/mcp)
 
 <img src="docs/img/nanomneme-logo-dark-accent.svg" width="25%" alt="nmnm logo">
 
@@ -28,6 +28,13 @@
 
 See [CHANGELOG](CHANGELOG.md) for release history, feature introductions, and breaking changes.
 >
+> ### v0.12.1: nmnm-pi and nmnm-opencode upgrades, SQLite fixes
+> - **BREAKING:** upgrade older hosts to **Pi 1.0.0** or **OpenCode 2.0.0** or later before updating the adapters; switch OpenCode V1 registrations to `plugins` (see the [breaking changes](CHANGELOG.md#breaking)); no migration for stores, settings, or pins
+> - removed `JSON.parse` around Pi codemode memory calls, which now return bounded objects or `null`; direct tool JSON is unchanged
+> - distinguished Pi reads from potentially destructive writes through tool annotations and keep `/memory` on a valid page after removals
+> - handled `truncated` summaries in OpenCode scripts when retain, recall, or retrieve results exceed 50 KiB; stored records stay complete, and the terminal browser works on OpenCode 2.0.0
+> - preserved embedded `NUL` bytes across reads, edits, and JSONL transfers; reject dangling database symlinks without creating empty files
+> - **Note:** [prepare and restart](adapters/codex/README.md#update-an-existing-installation) `nmnm-codex` installations and rebuild (`npm ci`) standalone `nmnm-mcp` to pick up the core fixes
 > ### v0.12.0: Standalone MCP adapter
 > - use one offline `nmnm-mcp` archive for local stdio clients, with four memory operations, shared SQLite stores, and opt-in Logslines diagnostics
 > - select a user JSONC file with `--config` and load bounded memory previews, retention guidance, and optional project briefs through `memory_context`
@@ -44,9 +51,7 @@ See [CHANGELOG](CHANGELOG.md) for release history, feature introductions, and br
 > - see [measured improvements and limits](docs/CORE_CLI_MANUAL.md#enhancement-quantification-and-evidence); no new ranking or retrieval policy
 >
 
-> For older host releases, see the [Pi compatibility notes](adapters/pi/docs/PI_ADAPTER_MANUAL.md#install) and [OpenCode V1/V2 compatibility](adapters/opencode/docs/OPENCODE_ADAPTER_MANUAL.md#dual-host-compatibility).
-
-> *To ensure better adapter compatibility and updated tooling, our next release will bump up floor compatibility and devDependencies for Pi -> v1.0.0, and OpenCode -> v2.0.0.*
+> For older hosts, see the [Pi compatibility notes](adapters/pi/docs/PI_ADAPTER_MANUAL.md#install) and [OpenCode compatibility guide](adapters/opencode/docs/OPENCODE_ADAPTER_MANUAL.md#host-compatibility).
 
 nanomneme is a small, deterministic SQLite core for coding-agent memory: useful context survives a session without becoming an opaque service. Inspired by [`openpi-memory`](https://github.com/linellazatin/openpi-memory) and [`openclaude-memory`](https://github.com/linellazatin/openclaude-memory), and their demonstration that memory can persist in inspectable files, it replaces (or complements*) per-harness memory formats with one shared system for `Pi`, `Claude Code*`, `OpenCode`, `Codex*`, and future adapters.
 
@@ -106,7 +111,7 @@ A **brief** is a read-only historical view of eligible project summaries, with n
 | CLI | `summary add/update --file`; `summary remove <id>` | Inspect/manage adapter captures; no background capture | `nmnm brief` preview |
 | Pi | Shared CLI in the project | Native completed text; opt-in authorizes unattended saving, including headless use | Startup and existing refresh/cadence delivery |
 | Claude Code | Shared CLI in the project | Structured checkpoint through PreCompact/PostCompact; model applies retention guidance | Existing context-hook delivery |
-| OpenCode V1/V2 | Shared CLI in the project | Structured checkpoint through native compaction hooks/live completion; Node bridge saves | Primary-request context delivery |
+| OpenCode | Shared CLI in the project | Structured checkpoint through native compaction hooks/live completion; Node bridge saves | Primary-request context delivery |
 | Codex | Shared CLI in the project | **Deferred:** hooks expose lifecycle metadata without completed summary text | Existing context-hook delivery, including other adapters’ captures |
 | Standalone MCP | Shared CLI in the project | Manual summaries through the shared CLI | On-demand `memory_context` with optional project briefs |
 | Workbench UI | Inspect ordinary summary notes (namespace: project-summary); canonical corrections use CLI | No capture/generation | No dedicated brief renderer |
@@ -145,10 +150,10 @@ Diagnostics default off. CLI, UI mutations, and adapters use the shared Logsline
 
 - **Shared and adapter-owned config:** project `nmnm.jsonc` settings shared with Pi and Claude, adapter-owned `nmnm-opencode.json` pins, and global settings under `${XDG_CONFIG_HOME:-~/.config}/opencode`.
 - **Model-free management CLI:** `nmnm-opencode` (`status`, `list`, `search`, `show`, `pin`, `unpin`, `remove`) with project-first combined pagination and `--source all|opencode`; purge is available through `nmnm remove --purge` or the UI workbench, outside adapter management.
-- **Model-free terminal browser:** **ctrl+alt+m** opens Status/All/Project/Global, filtering, pagination, pin/unpin, and confirmed soft removal. V1 registers via `tui.jsonc` and uses its local bridge; V2 loads `./tui` automatically or through global `cli.json`, routing operations over authenticated OpenCode RPC to server-owned stores. Reads briefly retry typed location-readiness failures; mutations never retry, and changed locations reject stale selections. See the [adapter guide](adapters/opencode/README.md) for setup and verification limits.
-- **Opt-in compaction autosummary:** native V1/V2 compaction hooks request and save eligible structured checkpoints through the Node bridge using the existing model call. Independently enabled project briefs deliver saved history in primary-request context.
-- **Native V1/V2 memory tools:** V2 support, introduced in adapter `0.3.0`, exposes retain, recall, retrieve, and soft remove through the server's short-lived Node bridge. Native evidence covers V1 1.19.0 and V2 2.3.0; among these tools, only retain creates missing stores and new records carry `"opencode"` source provenance. Eligible opt-in compaction capture can also create the project store.
-- **Bounded transient injection:** V1 uses its experimental system transform; V2 rebuilds context for each primary request using the session's location. Guidance precedes pins and recent memories. V2 omits the ordinary index from auxiliary generation and compaction requests; opt-in capture adds separate checkpoint instructions to the existing compaction call. The next primary request receives a fresh index.
+- **Model-free terminal browser:** **ctrl+alt+m** opens Status/All/Project/Global, filtering, pagination, pin/unpin, and confirmed soft removal. OpenCode loads `./tui` automatically or through global `cli.json`. The browser uses authenticated RPC to reach server-owned stores. Reads briefly retry typed readiness failures; mutations never retry, and changed locations reject stale selections. See the [adapter guide](adapters/opencode/README.md).
+- **Opt-in compaction autosummary:** OpenCode's native compaction hooks request and save eligible structured checkpoints through the Node bridge using the existing model call. Independently enabled project briefs deliver saved history in primary-request context.
+- **Native memory tools:** requires OpenCode 2.0.0 or later. Retain, recall, retrieve, and soft remove use the server's short-lived Node bridge. Only retain and eligible opt-in compaction capture can create missing stores. New records carry `"opencode"` source provenance.
+- **Bounded transient injection:** OpenCode rebuilds context for each primary request using the session's location. Guidance precedes pins and recent memories. Auxiliary generation and compaction omit the ordinary index; optional capture adds separate instructions to the existing compaction call.
 
 #### Claude Code
 
@@ -251,7 +256,7 @@ node packages/nmnm-ui/bin/nmnm-ui.js
 For any core efficiency changes, update each installation you use and restart its host. No manual database migration, export/import, FTS rebuild, settings change, or pin reset is required. Registry installations receive published releases; pulling a checkout alone does not refresh dependencies or separately installed copies.
 
 - **Pi:** update the installed adapter package, then restart Pi.
-- **OpenCode:** update the installed plugin, then restart the server and terminal. Keep separately registered server/TUI entries aligned; updating a checkout does not replace a cached registry plugin.
+- **OpenCode:** upgrade to OpenCode 2.0.0 or later before updating the adapter. Follow the [V1 migration guide](adapters/opencode/README.md#upgrade-from-opencode-v1) if needed, then restart the server and terminal. Updating a checkout does not replace a cached registry plugin.
 - **Claude Code:** upgrade Claude Code to 2.1.196 or later, refresh the marketplace, update the installed plugin itself, then restart Claude Code. Refreshing only the marketplace does not replace the plugin. See the [Claude update guidance](adapters/claude/docs/CLAUDE_ADAPTER_MANUAL.md#install).
 - **Standalone MCP:** rebuild the archive from the updated checkout, replace the complete extracted installation at its registered path, and restart the client. [Standalone MCP installation](adapters/mcp/README.md#install)
 - **CLI/core/UI:** update any separately installed copies or application dependencies and their lockfiles. Updating an adapter does not replace an unrelated global CLI. Updating the CLI brings its core and UI dependencies; restart any running workbench.
@@ -294,9 +299,9 @@ Existing memories remain intact. The optional performance index installs or upgr
 
 - `npm run validate`: read-only generated-output check and full suite via `npm test`, shipped-dependency audit, then standalone package validation. Used by CI/release; stops at the first failure. Requires npm registry access and never repairs tracked artifacts or refreshes Codex.
 - `.github/workflows/validate.yml` owns all automated gates: repository validation, Pi/OpenCode compatibility, and rendered UI. It runs on PRs/main and is called by `release.yml` on the tagged commit. Release-only tag/changelog checks supply the release notes; publishing waits for every shared job. Repository required-check rules may need updating when workflow/check names change.
-- Root-only OpenCode overrides select patched Zod and Effect TOML dependencies pending upstream fixes; exact selections live in the root manifest and lockfile. They protect checkout/CI installs, not independently installed adapters; remove them after a compatible upstream release resolves both advisories and passes validation. Recheck shipped and full dependency audits against the registry rather than relying on historical results.
+- Recheck shipped and full dependency audits against the registry rather than relying on historical results. The OpenCode adapter uses host-provided plugin APIs and does not install the host's dependencies.
 - CI and tagged releases run the same separate blocking rendered UI job: Python 3.14, matching pinned Playwright image/package, headless Chromium/Firefox/WebKit, disposable stores, and a 15-minute timeout. Branch CI runs on pull requests and pushes to `main`; release checks run on the tagged checkout. Screenshots remain available as Actions artifacts for 7 days. Run `python3 packages/nmnm-ui/test/browser.py` locally; see [UI validation](packages/nmnm-ui/README.md#validation) for dependencies and coverage.
-- CI and tagged releases also require the separate OpenCode native/terminal matrix, including connected-server routing and V2 live TUI reload. Hosts install outside checkout dependencies; no model credentials are needed. See the [OpenCode manual](adapters/opencode/docs/OPENCODE_ADAPTER_MANUAL.md#dual-host-compatibility) for reproduction and coverage limits.
+- CI and tagged releases also require the separate OpenCode native/terminal matrix, including connected-server routing and live TUI reload. Hosts install outside checkout dependencies; no model credentials are needed. See the [OpenCode manual](adapters/opencode/docs/OPENCODE_ADAPTER_MANUAL.md#host-compatibility) for reproduction and coverage limits.
 - Tagged releases require matching root versions, nonempty changelog notes, repository validation, rendered UI, and Pi/OpenCode compatibility success before publishing. Validated notes supply the GitHub Release body; publication order is core, UI, CLI, Pi, then OpenCode. Claude/Codex remain private.
 - `npm run logslines:build`: check all four generated runtimes, regenerate stale outputs, recheck, and validate standalone packages. Reports `up-to-date` or `updated`, followed by `validated`; errors report `failed` and exit nonzero.
 - `npm run logslines:build -- --fast`: skip standalone package validation explicitly for the edit loop.
@@ -326,4 +331,4 @@ Run `npm test` before submitting changes. Do not commit `.nanomneme/`, personal 
 
 #### Pi adapter
 
-- Evaluate explicit tool annotations and custom call rendering for memory tools; host defaults and enabled built-ins are not adapter guarantees. See the [Pi manual](adapters/pi/docs/PI_ADAPTER_MANUAL.md#boundaries) for compatibility and validation limits.
+- Evaluate custom call rendering for memory tools; host defaults and enabled built-ins are not adapter guarantees. See the [Pi manual](adapters/pi/docs/PI_ADAPTER_MANUAL.md#boundaries) for compatibility and validation limits.

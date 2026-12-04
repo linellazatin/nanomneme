@@ -18,18 +18,23 @@ Developer-only; excluded from published core files. Run from repository root wit
 
 ## Follow-up matrix
 
-1. Reuse `$run` above. Set `BASE_REF` and `PLAIN_REF` to reviewed baseline/control-source Git refs (they may match). Extract compatible standalone modules exporting `open`:
+1. Reuse `$run` above. Set `BASE_REF` and `PLAIN_REF` to reviewed Git refs with compatible core APIs (they may match). Extract each core source tree with its manifest so relative imports such as `project-summary.js` resolve from the same revision:
 
    ```sh
    : "${BASE_REF:?Set a reviewed baseline ref}" "${PLAIN_REF:?Set a reviewed control-source ref}"
-   git show "${BASE_REF}:packages/nmnm-core/src/index.js" > "$run/before.mjs"
-   git show "${PLAIN_REF}:packages/nmnm-core/src/index.js" > "$run/plain.mjs"
+   mkdir "$run/before-core" "$run/plain-core"
+   git archive "$BASE_REF" packages/nmnm-core/src packages/nmnm-core/package.json |
+     tar -x -C "$run/before-core"
+   git archive "$PLAIN_REF" packages/nmnm-core/src packages/nmnm-core/package.json |
+     tar -x -C "$run/plain-core"
+   before="$run/before-core/packages/nmnm-core/src/index.js"
+   plain="$run/plain-core/packages/nmnm-core/src/index.js"
    ```
 
 2. Disable only index installation; preserve other logic. Modules execute code: review them first. This guarded replacement requires the existing call; adapt other layouts manually:
 
    ```sh
-   node --input-type=module - "$run/plain.mjs" <<'JS'
+   node --input-type=module - "$plain" <<'JS'
    import { readFileSync, writeFileSync } from 'node:fs';
    const path = process.argv[2], source = readFileSync(path, 'utf8');
    const call = '      ensurePerformanceIndex(db);';
@@ -41,8 +46,8 @@ Developer-only; excluded from published core files. Run from repository root wit
 3. Smoke-test, then run the full matrix; the optional final size supports the same four sizes and defaults to 100,000:
 
    ```sh
-   node packages/nmnm-core/bench/followup.js "$run/smoke.json" "$run/before.mjs" "$run/plain.mjs" 100
-   node packages/nmnm-core/bench/followup.js "$run/matrix.json" "$run/before.mjs" "$run/plain.mjs"
+   node packages/nmnm-core/bench/followup.js "$run/smoke.json" "$before" "$plain" 100
+   node packages/nmnm-core/bench/followup.js "$run/matrix.json" "$before" "$plain"
    ```
 
 4. Inspect `profiles` (dense/removed-heavy/expired-heavy × unanalyzed/bounded-analysis/stale statistics), `writes`, `fts` and control hashes. Reads use three rotating 30-sample comparisons; writes use three 100-sample reused/cold comparisons, all after five warmups. Checks: canonical/result parity, read-only bytes, count plans/bytecode and previous/current FTS readers/writers. Statistics changes and writable upgrade timings use disposable stores only. Apply timing budgets manually.

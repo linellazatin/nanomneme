@@ -26,7 +26,7 @@ CLI `summary remove` uses the existing `remove` observer category, including not
 | `external/logslines/src/sinks/stderr.js` | Upstream stderr sink; Nanomneme uses its own file sink instead. | Through `logslines:update` or focused `external:update`. |
 | `external/logslines/spec/v1/schema.json`, `PROVENANCE.json`, `LICENSE` | Schema, pinned release/hashes, and attribution. | Through `logslines:update` or focused `external:update`. |
 | `scripts/build-logger.js` | Builds core/UI loggers and Claude core/logging runtimes from reviewed sources. | Yes, when changing the build contract. |
-| `packages/nmnm-core/src/logging-runtime.generated.js` | Generated, self-contained runtime included in published core packages. | No. Regenerate it. |
+| `packages/nmnm-core/src/logging-runtime.generated.js` | Generated core logging runtime, included in the published core package with `jsonc-parser` as an external dependency. | No. Regenerate it. |
 | `packages/nmnm-ui/src/ui-logging-runtime.generated.js` | Generated UI-only error runtime, including bundled JSONC and license. | No. Regenerate it. |
 | `adapters/claude/src/core-runtime.generated.js` | Generated memory core from checkout source, with version/license stamp; no registry core dependency. | No. Regenerate it. |
 | `adapters/claude/src/logging-runtime.generated.js` | Generated shared observer with bundled JSONC, Logslines and license notices. | No. Regenerate it. |
@@ -58,7 +58,7 @@ Codex validation packs the checkout's locked production runtime tree into a temp
 
 The standalone MCP archive test builds from reduced sources and checks memory operations, on-demand context, and diagnostics after relocation. Its binding uses the packaged public core logger. Invalid arguments are rejected before observation; canonical outcomes are classified before response projection. See [setup and native checks](../adapters/mcp/README.md).
 
-CI and release use this command as a blocking validation gate and retain the informational full-tree audit. Both separately run rendered Chromium checks; those are not part of `npm run validate`. Tagged publishing requires repository validation and rendered UI success on the tagged checkout. Release validation checks the root tag and extracts nonempty changelog notes before publication; validated notes become the GitHub Release body. See [UI validation](../packages/nmnm-ui/README.md#validation) for browser setup and artifacts.
+CI and release use this command as a blocking validation gate and retain the informational full-tree audit. The separate Chromium, Firefox and WebKit suites and Pi/OpenCode compatibility checks also block tagged publishing. They are not part of `npm run validate`. Release validation checks the root tag and extracts nonempty changelog notes before publication; validated notes become the GitHub Release body. See [UI validation](../packages/nmnm-ui/README.md#validation) for browser setup and artifacts.
 
 ## Configuration and record contract
 

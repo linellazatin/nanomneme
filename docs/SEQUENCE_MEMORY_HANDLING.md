@@ -14,7 +14,7 @@ CLI `summary remove <id>` observes one `remove` action and uses core's atomic su
 
 Claude's optional compaction capture adds bounded checkpoint instructions in PreCompact and validates the matching output in PostCompact. Its temporary event marker is consumed before a project-only core write; core deduplicates the capture receipt in the creation transaction. No extra inference, transcript read or CLI subprocess occurs. Success logs one retain with null correlation; failure skips without repair/inference. Brief rendering uses the same existing read path. See the [capture contract](CORE_CLI_MANUAL.md#automatic-capture-contract).
 
-OpenCode V1 appends instructions to `experimental.session.compacting` context, accepts text only from an identified live compaction message, and waits for successful `session.compacted`. V2 appends to the native compaction system prompt and consumes live `session.compaction.ended` text. Pending state is process-local, discarded before persistence and lost on reload; failed/opaque/moved/expired/policy-changed results skip capture. Node bridge validation and core receipts own persistence with OpenCode provenance and null diagnostic correlation; no history fetch or provider-stream rewriting occurs. Pi reads successful session_compact text, validates its native payload, rechecks capture enablement/location/trust, and automatically saves project-only with an opaque receipt before queued refresh. Capture opt-in authorizes this operation independently of ordinary autoretention rules; no UI is required. Ineligible attempts create no store. Codex autosummary integration is deferred and exposes capture unavailability; supplied summaries and read-only briefs remain available.
+OpenCode appends to the native compaction system prompt and consumes live `session.compaction.ended` text. Pending state is process-local, discarded before persistence and lost on reload; failed/opaque/moved/expired/policy-changed results skip capture. Node bridge validation and core receipts own persistence with OpenCode provenance and null diagnostic correlation; no history fetch or provider-stream rewriting occurs. Pi reads successful session_compact text, validates its native payload, rechecks capture enablement/location/trust, and automatically saves project-only with an opaque receipt before queued refresh. Capture opt-in authorizes this operation independently of ordinary autoretention rules; no UI is required. Ineligible attempts create no store. Codex autosummary integration is deferred and exposes capture unavailability; supplied summaries and read-only briefs remain available.
 
 ## `nmnm-cli`
 
@@ -316,7 +316,8 @@ sequenceDiagram
   participant Log as nmnm-opencode.jsonl
 
   Model->>Bun: invoke native memory tool
-  Bun->>Client: tool name, parameters, tool-context directory and host session ID
+  Bun->>Bun: resolve the absolute workspace from the host session ID
+  Bun->>Client: tool name, parameters, resolved workspace and host session ID
   Client->>Bridge: spawn Node and send one JSON request
   Bridge->>Bridge: validate diagnostic_context, derive trusted session ID
   Bridge->>Ops: handleTool with Node logger and trusted correlation
@@ -349,9 +350,9 @@ sequenceDiagram
 ### OpenCode-specific boundaries
 
 - The Bun host imports the sqlite-free `@openlines/nmnm-core/logging` subpath for spawn-failure diagnostics; Node bridge processes own core persistence, SQLite, pins, and index operations.
-- V1 `experimental.chat.system.transform` rebuilds transient context through the bridge. V2 uses the primary session context hook and resolves the session's location each time; auxiliary title/generate requests have no additional memory hook; optional compaction capture has its own lifecycle. The next primary request gets a fresh index. Neither uses Pi/Claude-style cadence gating.
-- The browser and `nmnm-opencode` CLI are model-free. V1 browser calls the terminal-local bridge; V2 sends authenticated, location-scoped plugin RPC through the connected client to the server's bridge, using server-owned home/settings/pins. Changed locations reject stale selections; no local fallback or automatic mutation retry exists. The standalone Node CLI remains host-API-independent. No extra MCP server or Bun-to-SQLite path is introduced.
-- V1 tool routing uses the tool-context directory; V2 resolves the host session's absolute location. Both forward the host session ID separately from model parameters for diagnostics. Browser and CLI correlation remains null.
+- The primary session context hook resolves the session location and rebuilds transient context through the bridge. Auxiliary title/generate calls have no additional memory hook, and optional compaction capture has its own lifecycle. There is no cadence gate.
+- The browser and `nmnm-opencode` CLI are model-free. The browser sends authenticated, location-scoped RPC to the connected server's bridge, using server-owned home/settings/pins. Changed locations reject stale selections. There is no local fallback or automatic mutation retry. The Node CLI remains host-independent.
+- Tools resolve the host session's absolute location and forward the session ID separately from model parameters for diagnostics. Browser and CLI correlation remains null.
 - Tools use the shared 4R catalog; Node `mutate` uses `browser_*` and the direct Node CLI uses `command_*`. Enabled outcomes append to `nmnm-opencode.jsonl`; index/status/browse/detail and canceled removal stay unlogged. The bridge accepts a nullable/nonempty session ID separately from model parameters. Malformed diagnostic context suppresses emission without stopping the action. Proven bridge spawn failures emit one host-side `failed` record with the error verbatim; parsing/rejection before observation has no memory diagnostic, and later response transport/parse failure does not replace a completed memory outcome.
 
 ## Codex adapter
@@ -429,7 +430,7 @@ Pin/unpin touches each adapter's JSON pin file; soft remove calls core and leave
 | `nmnm-ui` | Browser → foreground Node HTTP server → core | No creation; existing metadata preserved | Explicit registration fails; no creation | None | Existing-record review, edit, expiry, remove, restore, purge | Opt-in mutations and general errors; successful reads remain quiet |
 | Pi | Pi extension directly imports core | `"pi"` | `null` for recall/remove; empty page for retrieve; no creation | Hooks build bounded next-prompt index | `/memory` command and browser | Yes: model 4Rs and browser/command mutations under effective shared/user settings |
 | Claude Code | Local stdio MCP server directly imports core | `"claude-code"` | `null` for recall/remove; empty page for retrieve; no creation | SessionStart and optional UserPromptSubmit hooks | `bin/memory.js` and `/nanomneme:memory` | Yes: explicit 4Rs and management mutations |
-| OpenCode | Bun plugin → short-lived Node bridge → core | `"opencode"` | `null` for recall/remove; empty page for retrieve; no creation | Per-request system transform through bridge | `nmnm-opencode` CLI and optional TUI | Yes: Node operations and mutations; bridge spawn failures observed host-side, other pre-bridge failures unobserved |
+| OpenCode | Bun plugin → short-lived Node bridge → core | `"opencode"` | `null` for recall/remove; empty page for retrieve; no creation | Primary-session context hook through bridge | `nmnm-opencode` CLI and optional TUI | Yes: Node operations and mutations; proven spawn failures observed host-side; post-start transport failures report an unknown outcome |
 | Codex | Direct stdio MCP launcher → bundled core | `"codex"` | not_found for recall/remove; empty retrieval; no creation | Trusted startup and optional prompt context hooks | None | Yes: handler-executed 4Rs; schema/approval rejection and context hooks are unlogged |
 | Standalone MCP | Local stdio launcher → public core API | Launch-supplied `--source` | `not_found` for recall/remove; empty retrieval; absent stores stay absent | Explicit `memory_context` with optional project brief | Separate CLI or Workbench | Opt-in 4Rs in `nmnm-mcp.jsonl`; context reads stay quiet |
 

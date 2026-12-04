@@ -12,7 +12,7 @@ Pi package for the [nanomneme](https://nanomneme.openlines.dev) SQLite memory ad
 
 ## Features
 
-- **Native memory tools:** model-invoked retain, recall, retrieve, and remove operations over `nmnm-core`; project operations require Pi project trust, while global operations remain available in untrusted projects. Model-visible JSON is bounded to 50 KiB, with explicit summaries for oversized results.
+- **Native memory tools:** model-invoked retain, recall, retrieve, and remove operations over `nmnm-core`; project operations require Pi project trust, while global operations remain available in untrusted projects. Model-visible JSON and codemode structured values share the same 50 KiB bound, with explicit summaries for oversized results. Tool annotations distinguish local reads from potentially destructive writes.
 - **Opt-in Logslines diagnostics:** enable the default in `~/.local/share/nanomneme/config.jsonc`, or override `logging.enabled` in user-level Pi `nmnm.jsonc` and run `/reload` to apply changes. The shared lazy logger appends privacy-bounded `logslines/v1` outcomes for model-facing 4R tools, browser mutations, and explicit `/memory` pin, unpin, and remove commands to `~/.local/share/nanomneme/logs/nmnm-pi.jsonl`. Navigation, read-only commands, and canceled removal are not logged. The core dependency includes the shared generated runtime, so installation does not fetch Logslines source.
 - **Project and global memory:** explicit store selection with canonical records and no custom database-path parsing.
 - **Bounded automatic context:** transient autoretention guidance comes before the first-prompt memory index, sharing one configurable character budget; pinned index entries precede recent active fallback, with store and recorded-source labels, unresolved-pin reporting, and refresh after successful compaction or memory mutations.
@@ -28,7 +28,7 @@ Pi package for the [nanomneme](https://nanomneme.openlines.dev) SQLite memory ad
   ![nmnm-pi source](docs/img/ss-memory-source.png)
 
   ![nmnm-pi list all pi](docs/img/ss-memory-list-all-pi.png)
-- **Readable list UX:** project-first combined listing, pagination, `[project]` and `[global]` labels, exact-store `*` pin markers, and 60-character previews. Store-tab selection scrolls with navigation and terminal resizing and remains valid after concurrent removals; native dialogs number rows to distinguish identical previews. Rows omit IDs, which remain in details. Both browser modes stop at offset 1,000 (the page covering records 1,001–1,020) and prompt you to narrow search, source, or store when more results remain.
+- **Readable list UX:** project-first combined listing, pagination, `[project]` and `[global]` labels, exact-store `*` pin markers, and 60-character previews. Store-tab selection scrolls with navigation and terminal resizing and remains valid after concurrent removals, including multi-page shrinkage; native dialogs number rows to distinguish identical previews. Rows omit IDs, which remain in details. Both browser modes stop at offset 1,000 (the page covering records 1,001–1,020) and prompt you to narrow search, source, or store when more results remain.
 
   ![nmnm-pi list all](docs/img/ss-memory-list-all.png)
 - **Safety boundaries:** terminal-safe display of stored text, validated pin targets, serialized atomic pin updates, ambiguity-safe removal, soft-only slash removal, non-creating native reads, and durable unresolved pins.
@@ -44,12 +44,12 @@ Pi passes completed `session_compact` text directly to core as a bounded `nanomn
 | Compaction autosummaries | Default-off `summary.autocapture.enabled` authorizes unattended capture, including headless use, independently of ordinary autoretention rules; trust, validation and replay checks remain |
 | Briefs | Independently enable `brief.enabled` for startup and existing refresh/cadence delivery within context budgets |
 
-See the [overview and matrix](../../README.md#project-summaries-and-startup-briefs), [native capture contract](docs/PI_ADAPTER_MANUAL.md#native-compaction-checkpoints) and [manual JSON/lifecycle](../../docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs).
+See the [overview and matrix](https://github.com/linellazatin/nanomneme/blob/main/README.md#project-summaries-and-startup-briefs), [native capture contract](docs/PI_ADAPTER_MANUAL.md#native-compaction-checkpoints) and [manual JSON/lifecycle](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs).
 
 ## Quickstart
 
 >
-> Requires Pi 0.87.0 or newer and Node.js 22.19 or newer. The adapter includes self-describing retain schemas and invocation guidance. Locked-host validation and a separate blocking compatibility matrix cover loading, tool schemas, and host argument validation. See the [manual's compatibility boundaries](docs/PI_ADAPTER_MANUAL.md#boundaries) for tested hosts and the separate bounded live evaluation.
+> Requires Pi 1.0.0 or newer and Node.js 22.19 or newer. The adapter includes self-describing retain schemas and invocation guidance. Locked-host validation and a separate blocking compatibility matrix cover loading, tool schemas, and host argument validation. See the [manual's compatibility boundaries](docs/PI_ADAPTER_MANUAL.md#boundaries) for tested hosts and the separate bounded live evaluation.
 >
 
 Install it globally with Pi:
@@ -72,7 +72,8 @@ pi install -l "$(pwd)/adapters/pi"
 
 - Settings and pins are adapter-owned files outside SQLite. First load creates neither: `nmnm.jsonc` is optional and user-authored; `nmnm-pi.json` appears after a pin change.
 - Create in one `retain_memory` call with `{"content":"Use SQLite for storage."}`; omit `id` and unnecessary optional fields. Patch only a returned existing ID using its original scope. Retain schemas describe supported kinds, scope, 0–1 scores, slug syntax, and expiry format; successful retention does not require a follow-up recall.
-- New retains record source `"pi"`; ID patches preserve source when metadata is omitted. Omit retain scope for project or use `scope: "global"`; scope is trimmed and validated before routing and trust checks. Metadata and retrieval score filters have explicit tool schemas. Oversized successful tool results return bounded JSON without changing stored content.
+- New retains record source `"pi"`; ID patches preserve source when metadata is omitted. Omit retain scope for project or use `scope: "global"`; scope is trimmed and validated before routing and trust checks. Metadata and retrieval score filters have explicit tool schemas. Text-search results include a transient numeric BM25 `score`; lower values rank first within one store. Oversized successful tool results return bounded JSON without changing stored content.
+- Codemode calls return objects or `null` directly, not JSON strings; remove `JSON.parse` around memory-tool calls in existing scripts. Oversized results return the same bounded `truncated: true` summary as model-facing calls. Host validation, permission hooks, project trust and refresh still apply to nested calls; tools remain directly available by default.
 - Untrusted projects use only global settings, pins, and memory for automatic context. Model-facing project operations are rejected; global tools and explicit user `/memory` project commands remain available.
 - Optional autoretention guides the active model's `retain_memory` with a minimal creation example and safe patch/store reminders within the existing injection budget; disabled-by-default reinjection rebuilds context every five user prompts.
 - Run `/memory` or `/memory browse` for the model-free browser. Left/right switches Status, All, Project, and Global tabs; store tabs have search/source controls, and details open in a native action dialog. `/memory status` shows an on-demand card.
@@ -82,7 +83,7 @@ This Pi adapter includes tool-boundary tests for Unicode search and malformed-te
 
 See the [Pi Adapter Manual](docs/PI_ADAPTER_MANUAL.md) for npm, Git, and local installation, tools, JSONC settings, pins, list and removal controls, native-read behavior, reinjection, and transient index lifecycle.
 
-`src/logslines.js` binds this adapter to core’s shared logging runtime; it does not contain a separate observer or generated bundle. See the [Logger manual](../../docs/LOGGER.md#source-and-artifact-map) for file roles and build rules.
+`src/logslines.js` binds this adapter to core’s shared logging runtime; it does not contain a separate observer or generated bundle. See the [Logger manual](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md#source-and-artifact-map) for file roles and build rules.
 
 ## Project startup briefs
 

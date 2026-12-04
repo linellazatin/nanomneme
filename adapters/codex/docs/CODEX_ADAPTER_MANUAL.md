@@ -149,7 +149,7 @@ These steps apply to an existing direct MCP installation. Marketplace-plugin ins
 
 codex:update refreshes stale generated runtimes, prepares physical locked dependencies and reports restart-required. It does not inspect marketplaces, install plugins, modify registrations, change hook trust or reload running servers. The absolute entrypoint stays stable while the checkout stays in place. Repeated preparation reports dependency freshness even when versions are unchanged. Validation remains separate; npm run validate codex:update is invalid.
 
-The equivalent direct tooling entrypoint is node scripts/maintenance.js codex:update. The compatible node scripts/check-logging-packages.js --prepare-codex path validates standalone packages first, then prepares physical dependencies. See the [Logger manual](../../../docs/LOGGER.md) for generation and upstream maintenance.
+The equivalent direct tooling entrypoint is node scripts/maintenance.js codex:update. The compatible node scripts/check-logging-packages.js --prepare-codex path validates standalone packages first, then prepares physical dependencies. See the [Logger manual](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md) for generation and upstream maintenance.
 
 ## Install from a packed local artifact
 
@@ -207,7 +207,7 @@ Serialized responses cap at 65536 UTF-8 bytes and arguments at 131072 bytes. Han
 
 ## Shared opt-in diagnostics
 
-Diagnostics default off and use the Logslines nmnm-codex component. Only handler-executed MCP 4Rs are observed once; discovery, schema rejection and context hooks are outside this operation log. Correlation uses nonempty launch-provided CODEX_THREAD_ID, then CODEX_SESSION_ID, otherwise null. A process-wide value does not establish per-turn identity. Logging failures cannot change operation results; existing raw error messages remain unredacted. See the [Logger manual](../../../docs/LOGGER.md#configuration-and-record-contract) for settings, permissions, privacy and source/artifact roles.
+Diagnostics default off and use the Logslines nmnm-codex component. Only handler-executed MCP 4Rs are observed once; discovery, schema rejection and context hooks are outside this operation log. Correlation uses nonempty launch-provided CODEX_THREAD_ID, then CODEX_SESSION_ID, otherwise null. A process-wide value does not establish per-turn identity. Logging failures cannot change operation results; existing raw error messages remain unredacted. See the [Logger manual](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md#configuration-and-record-contract) for settings, permissions, privacy and source/artifact roles.
 
 ## Troubleshooting and validation
 
@@ -226,9 +226,9 @@ These are current limitations and proposed future updates, not installed feature
 
 ### Patch `scope` mutates the record
 
-- Trigger: `retain_memory` with `id`, `store`, and an agreeing `scope` but no other field. Expected: as in Pi and Claude, patch-time `scope` names the destination store and never rewrites stored data. 
-- Consequence: the record's `scope` column changes and `updated_at` advances, breaking in-flight `record_json` paging and other adapters' scope filters and ordering. 
-- Correction: exclude `scope` from the mutability test and from the core patch input, or reject it on patches, and add one regression test for the agreeing case. Reproduced against a project-store record whose `scope` was `global`.
+- `retain_memory` accepts a patch with `id`, `store`, and a matching `scope` even without other fields. It updates the stored scope label when it differs from the supplied value and advances `updated_at`. The record stays in the same database.
+- Pi and Claude also pass an explicitly supplied scope to core, but use scope to select the database. Codex selects the database with `store`. A changed label can affect scope-filtered results, and the changed timestamp requires restarting in-flight `record_json` paging.
+- If Codex should treat patch scope as a selector check only, a follow-up could exclude it from the patch input and from the mutable-field check, or reject it on patches. That behavior is not implemented.
 
 ### Session correlation
 
@@ -252,7 +252,7 @@ Estimated complexity: moderate for deterministic restrictions, moderate to high 
 
 ## Project startup briefs
 
-A summary is a persisted project work account supplied explicitly or captured by a supported adapter during compaction. A brief is an on-demand deterministic historical view of eligible summaries; it is not another memory record and uses no separate model or transcript access. Save the [JSON example](../../../docs/examples/project-summary.json) using `nmnm summary add --file summary.json --json`, then inspect `nmnm brief`. Configure the existing user or project `nmnm.jsonc`:
+A summary is a persisted project work account supplied explicitly or captured by a supported adapter during compaction. A brief is an on-demand deterministic historical view of eligible summaries; it is not another memory record and uses no separate model or transcript access. Save the [JSON example](https://github.com/linellazatin/nanomneme/blob/main/docs/examples/project-summary.json) using `nmnm summary add --file summary.json --json`, then inspect `nmnm brief`. Configure the existing user or project `nmnm.jsonc`:
 
 ```json
 {
@@ -266,7 +266,7 @@ Codex delivers the brief through the separately enabled/trusted SessionStart and
 
 The adapter budgets ordinary guidance and memory previews first, including pins where supported. The brief uses up to 1000 UTF-16 code units of spare space after separators. It can repeat a summary already shown as an ordinary preview. The core emits full primary content or a complete UUID, date, status and title pointer with recall guidance. If neither fits, or the brief read fails, ordinary context remains available. The capture availability notice uses spare space after the brief and appears only if the whole notice fits.
 
-Use the existing `recall_memory` tool with the returned project UUID for full detail; existing tool output limits still apply. `nmnm summary update <id> --file summary.json` corrects an active supported summary. Existing removal, explicit restoration, expiry and transfer operations apply. Brief reads are read-only and unlogged and never create a missing store. See the [core/CLI contract](../../../docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs) for fields, limits, historical scope and concurrent-update behavior.
+Use the existing `recall_memory` tool with the returned project UUID for full detail; existing tool output limits still apply. `nmnm summary update <id> --file summary.json` corrects an active supported summary. Existing removal, explicit restoration, expiry and transfer operations apply. Brief reads are read-only and unlogged and never create a missing store. See the [core/CLI contract](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs) for fields, limits, historical scope and concurrent-update behavior.
 
 Brief validation distinguishes direct hook/cadence and paged MCP recall tests from native CLI prompt delivery. Run `NMNM_CODEX_NATIVE=/absolute/codex node --test adapters/codex/test/native-brief.test.js` from the repository with Python 3.11+ and existing trusted Nanomneme hooks in the applicable `CODEX_HOME`. The test uses temporary project summaries, an ephemeral native session and a local Responses fixture; MCP servers and prompt reinjection are disabled for that invocation. It checks enabled/disabled SessionStart provider-request delivery and unchanged configuration/hook hashes. It does not register hooks, grant trust, bypass hook review or establish real-model compliance. A missing or stale trust prerequisite fails the enabled-delivery assertion.
 

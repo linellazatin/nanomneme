@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { access, mkdtemp } from 'node:fs/promises';
-import { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -30,6 +30,39 @@ test('core creates stores with long valid database filenames', async () => {
   assert.equal(readdirSync(directory).length, 2);
 });
 
+test('dangling database symlinks never create their missing targets', { skip: process.platform === 'win32' }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'nmnm-dangling-store-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const target = join(directory, 'target.db');
+  for (const [label, destination] of [['absolute', target], ['relative', 'target.db']]) {
+    const path = join(directory, `${label}.db`);
+    symlinkSync(destination, path);
+    for (const options of [{}, { create: false }, { readOnly: true }]) {
+      assert.throws(() => { const store = open(path, options); store.close(); });
+      await assert.rejects(access(target));
+      assert.equal(readlinkSync(path), destination);
+    }
+  }
+  assert.deepEqual(readdirSync(directory).sort(), ['absolute.db', 'relative.db']);
+});
+
+test('existing database symlinks remain writable', { skip: process.platform === 'win32' }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'nmnm-existing-store-link-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const target = join(directory, 'target.db');
+  const original = open(target);
+  const record = original.retain({ content: 'Existing linked store' });
+  original.close();
+  const alias = join(directory, 'alias.db');
+  symlinkSync('target.db', alias);
+  const linked = open(alias);
+  try {
+    assert.equal(linked.retain({ id: record.id, content: 'Updated through alias' }).content, 'Updated through alias');
+    assert.equal(linked.verify().ok, true);
+  } finally { linked.close(); }
+  assert.deepEqual(readdirSync(directory).sort(), ['alias.db', 'target.db']);
+});
+
 test('retain rejects malformed Unicode without changing records and preserves valid pairs', async (t) => {
   const store = await createStore(t);
   const content = 'Valid \ud83d\ude00 東京 text';
@@ -40,6 +73,109 @@ test('retain rejects malformed Unicode without changing records and preserves va
     assert.throws(() => store.retain({ id: memory.id, content }), error => error instanceof TypeError && /Unicode/.test(error.message));
   }
   assert.deepEqual(store.export(), [memory]);
+});
+
+test('embedded NUL content round-trips through reads, transfers and read-only reopen', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'nmnm-core-nul-'));
+  const path = join(directory, 'memory.db');
+  const store = open(path);
+  t.after(() => { store.close(); rmSync(directory, { recursive: true, force: true }); });
+  const contents = ['\0leading', 'alpha\0beta', 'trailing\0', '\0', '東京\0😀'];
+  const records = contents.map(content => {
+    const memory = store.retain({ content, tags: ['nul'], metadata: { note: 'meta\0data' } });
+    assert.equal(memory.content, content);
+    assert.deepEqual(store.recall({ id: memory.id }), memory);
+    return memory;
+  });
+  const expected = [...records].sort((a, b) => a.id.localeCompare(b.id));
+  assert.deepEqual(store.retrieve({ order_by: 'id', limit: 100 }).items, expected);
+  const found = store.retrieve({ query: 'beta' });
+  assert.equal(found.total, 1);
+  assert.equal(found.items[0].content, 'alpha\0beta');
+  assert.deepEqual(store.export(), expected);
+  assert.equal(store.verify().ok, true);
+  const imported = await createStore(t);
+  imported.import(store.export());
+  assert.deepEqual(imported.export(), expected);
+  assert.equal(imported.verify().ok, true);
+  const reader = open(path, { readOnly: true });
+  try {
+    assert.deepEqual(reader.export(), expected);
+    assert.equal(reader.verify().ok, true);
+  } finally { reader.close(); }
+});
+
+test('unrelated patches and restoration preserve embedded NUL bytes', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'nmnm-core-nul-'));
+  const path = join(directory, 'memory.db');
+  const store = open(path);
+  t.after(() => { store.close(); rmSync(directory, { recursive: true, force: true }); });
+  const content = 'alpha\0beta';
+  const memory = store.retain({ content });
+  const raw = new DatabaseSync(path);
+  try {
+    const bytes = () => raw.prepare('SELECT hex(content) AS bytes FROM memories WHERE id = ?').get(memory.id).bytes;
+    const expected = Buffer.from(content).toString('hex').toUpperCase();
+    assert.equal(bytes(), expected);
+    const patched = store.retain({ id: memory.id, importance: 0.8 });
+    assert.equal(bytes(), expected);
+    assert.equal(patched.content, content);
+    store.remove({ id: memory.id });
+    const restored = store.retain({ id: memory.id });
+    assert.equal(restored.content, content);
+    assert.equal(bytes(), expected);
+    assert.equal(store.verify().ok, true);
+  } finally { raw.close(); }
+});
+
+test('verification detects FTS differences after embedded NUL', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'nmnm-core-nul-'));
+  const path = join(directory, 'memory.db');
+  const store = open(path);
+  t.after(() => { store.close(); rmSync(directory, { recursive: true, force: true }); });
+  const memory = store.retain({ content: 'alpha\0original' });
+  const raw = new DatabaseSync(path);
+  try {
+    for (const content of ['alpha\0different', new Uint8Array([97, 0, 98]), 42, null]) {
+      raw.prepare('UPDATE memories_fts SET content = ? WHERE rowid = (SELECT rowid FROM memories WHERE id = ?)').run(content, memory.id);
+      assert.deepEqual(store.verify().issues, [{ code: 'fts_mismatch', count: 1, ids: [memory.id] }]);
+    }
+  } finally { raw.close(); }
+});
+
+test('verification rejects field and tag suffixes hidden after embedded NUL', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'nmnm-core-nul-verification-'));
+  const path = join(directory, 'memory.db');
+  const store = open(path);
+  t.after(() => { store.close(); rmSync(directory, { recursive: true, force: true }); });
+  const memory = store.retain({ content: 'Verification probe' });
+  const raw = new DatabaseSync(path);
+  try {
+    const { rowid } = raw.prepare('SELECT rowid FROM memories WHERE id = ?').get(memory.id);
+    for (const field of ['id', 'kind', 'scope', 'namespace', 'created_at', 'updated_at', 'metadata']) {
+      const original = field === 'metadata' ? JSON.stringify(memory.metadata) : memory[field];
+      const invalid = original + '\0tail';
+      raw.prepare(`UPDATE memories SET ${field} = ? WHERE rowid = ?`).run(invalid, rowid);
+      assert.deepEqual(store.verify().issues, [{ code: 'memory_field', count: 1, ids: [field === 'id' ? invalid : memory.id] }], field);
+      raw.prepare(`UPDATE memories SET ${field} = ? WHERE rowid = ?`).run(original, rowid);
+    }
+    raw.prepare('INSERT INTO memory_tags(memory_id, tag) VALUES (?, ?)').run(memory.id, 'tag\0tail');
+    assert.deepEqual(store.verify().issues, [{ code: 'tag_field', count: 1, ids: [memory.id] }]);
+  } finally { raw.close(); }
+});
+
+test('schema version suffixes hidden after embedded NUL are rejected', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'nmnm-core-nul-version-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, 'memory.db');
+  const store = open(path);
+  store.close();
+  const raw = new DatabaseSync(path);
+  try { raw.prepare("UPDATE nmnm_meta SET value = ? WHERE key = 'schema_version'").run('1\0tail'); }
+  finally { raw.close(); }
+  for (const options of [{}, { readOnly: true }]) {
+    assert.throws(() => { const reopened = open(path, options); reopened.close(); }, /schema_version/);
+  }
 });
 
 test('canonical import rejects malformed Unicode atomically', async (t) => {
@@ -259,7 +395,7 @@ for (const operation of ['recall', 'export', 'retrieve', 'verify']) test(`${oper
     sql => operation === 'recall' ? sql.includes('FROM memories m WHERE m.id = ?')
       : operation === 'export' ? sql.includes('FROM memories m ORDER BY m.id')
         : operation === 'retrieve' ? sql.startsWith('SELECT COUNT(*) AS total FROM memories m')
-          : sql === 'SELECT rowid, * FROM memories ORDER BY id',
+          : sql.startsWith('SELECT m.rowid, ') && sql.endsWith(' FROM memories m ORDER BY m.id'),
     () => writer.retain({ id: memory.id, content: 'After', tags: ['after'] }),
     () => operation === 'recall' ? reader.recall({ id: memory.id })
       : operation === 'export' ? reader.export()

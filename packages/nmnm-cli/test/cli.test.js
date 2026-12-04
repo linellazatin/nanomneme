@@ -25,7 +25,7 @@ test('CLI forwards ui help/version aliases and rejects unsupported UI flags', ()
   for (const flag of ['--version', '-v']) {
     const version = run('ui', flag);
     assert.equal(version.status, 0, version.stderr);
-    assert.equal(version.stdout.trim(), '0.1.4');
+    assert.equal(version.stdout.trim(), uiPkg.version);
   }
   for (const args of [['ui', '--db', 'memory.db'], ['ui', '-p', '65536'], ['ui', '--unknown'], ['--web'], ['web']]) {
     const output = run(...args); assert.equal(output.status, 1);
@@ -41,6 +41,47 @@ test('CLI exports to a long valid filename without leaving temporary files', asy
   assert.equal(result.status, 0, result.stderr);
   assert.match(await readFile(output, 'utf8'), /Long export filename/);
   assert.equal((await readdir(directory)).length, 2);
+});
+
+test('CLI JSONL import, reads and export preserve embedded NUL', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'nmnm-cli-nul-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const source = join(directory, 'source.db');
+  const target = join(directory, 'target.db');
+  const input = join(directory, 'input.jsonl');
+  const output = join(directory, 'output.jsonl');
+  const created = run('retain', 'Template', '--db', source, '--scope', 'project', '--json');
+  assert.equal(created.status, 0, created.stderr);
+  const memory = { ...JSON.parse(created.stdout), content: 'alpha\0beta😀', metadata: { note: 'meta\0data' } };
+  await writeFile(input, JSON.stringify({ _format: 'nanomneme', _version: 1 }) + '\n' + JSON.stringify(memory) + '\n');
+  const imported = run('import', input, '--db', target);
+  assert.equal(imported.status, 0, imported.stderr);
+  const recalled = run('recall', memory.id, '--db', target, '--json');
+  assert.equal(recalled.status, 0, recalled.stderr);
+  assert.deepEqual(JSON.parse(recalled.stdout), memory);
+  const retrieved = run('retrieve', 'beta', '--db', target, '--json');
+  assert.equal(retrieved.status, 0, retrieved.stderr);
+  assert.equal(JSON.parse(retrieved.stdout).items[0].content, memory.content);
+  const exported = run('export', '--db', target, '--out', output);
+  assert.equal(exported.status, 0, exported.stderr);
+  assert.deepEqual(JSON.parse((await readFile(output, 'utf8')).trim().split('\n')[1]), memory);
+  const verified = run('verify', '--db', target);
+  assert.equal(verified.status, 0, verified.stderr);
+});
+
+test('CLI rejects dangling database symlinks without creating their targets', { skip: process.platform === 'win32' }, async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'nmnm-cli-dangling-store-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const alias = join(directory, 'alias.db');
+  const target = join(directory, 'target.db');
+  await symlink('target.db', alias);
+  const id = '11111111-1111-4111-8111-111111111111';
+  for (const args of [['retain', 'Do not persist', '--scope', 'project'], ['recall', id], ['retrieve'], ['remove', id]]) {
+    const result = run(...args, '--db', alias);
+    assert.equal(result.status, 1);
+    await assert.rejects(access(target));
+    assert.deepEqual(await readdir(directory), ['alias.db']);
+  }
 });
 
 test('CLI rejects malformed Unicode import before creating the destination', async () => {

@@ -35,7 +35,17 @@ const SCHEMA_COLUMNS = {
   memory_tags: ['memory_id', 'tag'],
   memories_fts: ['content'],
 };
-const MEMORY_SELECT = SCHEMA_COLUMNS.memories.map((column) => `m.${column}`).join(', ');
+// JSON quoting bypasses node:sqlite TEXT reads that stop at embedded NUL.
+// Preserve non-text values so verification still reports malformed storage.
+function selectText(column) {
+  return `CASE WHEN typeof(${column}) = 'text' THEN json_quote(${column}) ELSE ${column} END AS ${column.split('.').pop()}`;
+}
+function decodeText(value) { return typeof value === 'string' ? JSON.parse(value) : value; }
+function decodeTextRow(row) {
+  return Object.fromEntries(Object.entries(row).map(([column, value]) => [column, decodeText(value)]));
+}
+const MEMORY_SELECT = SCHEMA_COLUMNS.memories.map((column) => column === 'content' ? selectText('m.content') : `m.${column}`).join(', ');
+const VERIFICATION_SELECT = SCHEMA_COLUMNS.memories.map(column => ['importance', 'confidence'].includes(column) ? `m.${column}` : selectText(`m.${column}`)).join(', ');
 const MIGRATIONS = new Map();
 // Optional and backward-readable: indexless schema-1 stores remain valid.
 const LEGACY_PERFORMANCE_INDEX_NAME = 'nmnm_perf_v1_live_updated';
@@ -303,9 +313,10 @@ function integer(value, name, fallback, minimum) {
 function schemaVersion(db) {
   const meta = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'nmnm_meta'").get();
   if (!meta) throw new Error('database is not a versioned nanomneme database');
-  const row = db.prepare("SELECT value FROM nmnm_meta WHERE key = 'schema_version'").get();
-  if (!row || !/^[1-9]\d*$/.test(row.value)) throw new Error('database has an invalid nanomneme schema_version');
-  return Number(row.value);
+  const row = db.prepare(`SELECT ${selectText('value')} FROM nmnm_meta WHERE key = 'schema_version'`).get();
+  const value = row ? decodeText(row.value) : undefined;
+  if (!row || !/^[1-9]\d*$/.test(value)) throw new Error('database has an invalid nanomneme schema_version');
+  return Number(value);
 }
 
 function migrate(db, version) {
@@ -398,7 +409,11 @@ function createDatabase(path) {
     } finally { db.close(); }
     // Publish a complete, closed database without replacing another creator.
     try { linkSync(temporary, path); }
-    catch (error) { if (error.code !== 'EEXIST') throw error; }
+    catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      // A dangling symlink also yields EEXIST; SQLite must not create its target.
+      statSync(path);
+    }
   } catch (error) {
     if (/fts5/i.test(error.message)) throw new Error('SQLite FTS5 support is required', { cause: error });
     throw error;
@@ -438,7 +453,7 @@ export function open(path, { create = true, readOnly = false } = {}) {
 
   const active = 'm.removed_at IS NULL AND (m.expires_at IS NULL OR m.expires_at > ?)';
   const hydrate = (row, memoryTags = db.prepare('SELECT tag FROM memory_tags WHERE memory_id = ? ORDER BY tag').all(row.id).map(({ tag }) => tag)) => {
-    const memory = { ...row, metadata: JSON.parse(row.metadata), tags: memoryTags };
+    const memory = { ...row, content: decodeText(row.content), metadata: JSON.parse(row.metadata), tags: memoryTags };
     if (memory.score == null) delete memory.score;
     return memory;
   };
@@ -593,17 +608,18 @@ export function open(path, { create = true, readOnly = false } = {}) {
       return transaction(() => {
         const records = [];
         let skippedInvalid = 0;
-        const rows = db.prepare(`SELECT m.id, m.content, m.metadata FROM memories m
+        const rows = db.prepare(`SELECT m.id, ${selectText('m.content')}, m.metadata FROM memories m
           WHERE m.kind = 'note' AND m.scope = 'project' AND m.namespace = 'project-summary' AND ${active}
           ORDER BY CASE WHEN json_valid(m.metadata) THEN json_extract(m.metadata, '$.summary.as_of') END DESC, m.id ASC`);
         for (const row of rows.iterate(new Date().toISOString())) {
+          const content = decodeText(row.content);
           let summary;
           try {
             summary = validateSummary(JSON.parse(row.metadata).summary);
-            if (renderSummary(summary) !== row.content) throw new TypeError('Summary content does not match metadata');
+            if (renderSummary(summary) !== content) throw new TypeError('Summary content does not match metadata');
           } catch { skippedInvalid += 1; continue; }
           if (summary.state?.status === 'superseded') continue;
-          records.push({ id: row.id, content: row.content, summary });
+          records.push({ id: row.id, content, summary });
           if (records.length === 5) break;
         }
         return renderBrief(records, budget, skippedInvalid);
@@ -759,7 +775,7 @@ export function open(path, { create = true, readOnly = false } = {}) {
 
         const hasColumns = (table) => SCHEMA_COLUMNS[table].every((column) => tableColumns.get(table)?.includes(column));
         const memories = hasColumns('memories')
-          ? db.prepare('SELECT rowid, * FROM memories ORDER BY id').all()
+          ? db.prepare(`SELECT m.rowid, ${VERIFICATION_SELECT} FROM memories m ORDER BY m.id`).all().map(decodeTextRow)
           : [];
         for (const memory of memories) {
           try {
@@ -781,14 +797,14 @@ export function open(path, { create = true, readOnly = false } = {}) {
           }
         }
         if (hasColumns('memory_tags')) {
-          for (const tag of db.prepare('SELECT memory_id, tag FROM memory_tags ORDER BY memory_id, tag').all()) {
+          for (const tag of db.prepare(`SELECT ${selectText('memory_id')}, ${selectText('tag')} FROM memory_tags ORDER BY memory_id, tag`).all().map(decodeTextRow)) {
             try {
               if (memoryId(tag.memory_id) !== tag.memory_id || slug(tag.tag, 'tag') !== tag.tag) throw new TypeError('tag fields must already be canonical');
             } catch { report.add('tag_field', tag.memory_id); }
           }
         }
         if (validFts && hasColumns('memories_fts') && hasColumns('memories')) {
-          const fts = new Map(db.prepare('SELECT rowid, content FROM memories_fts').all().map((row) => [row.rowid, row]));
+          const fts = new Map(db.prepare(`SELECT rowid, ${selectText('content')} FROM memories_fts`).all().map(row => [row.rowid, decodeTextRow(row)]));
           for (const memory of memories) {
             const indexed = fts.get(memory.rowid);
             fts.delete(memory.rowid);

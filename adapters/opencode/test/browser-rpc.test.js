@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import plugin, { NanomnemePlugin } from '../index.js';
+import plugin from '../index.js';
 import { runBridge } from '../src/bridge-client.js';
 
 function fixture(t) {
@@ -55,10 +55,9 @@ test('connected status reports missing capture callbacks using server-owned avai
   assert.equal(existsSync(join(f.project, '.nanomneme/memory.db')), false);
 });
 
-test('dual server entry retains V1 callback and skips its limited setup context', async () => {
-  assert.equal(plugin.server, NanomnemePlugin);
-  assert.equal(typeof plugin.setup, 'function');
-  assert.equal(await plugin.setup({ options: {}, agent: {}, command: {} }), undefined);
+test('server entry requires V2 rather than loading V1 callbacks', () => {
+  assert.equal(plugin.server, undefined);
+  assert.throws(() => plugin.setup({ options: {}, agent: {}, command: {} }), /requires OpenCode 2\.0\.0/);
 });
 
 test('V2 browser RPC registers only the four management methods and disposes registration', async t => {

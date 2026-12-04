@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 import re
-import shutil
 import subprocess
 import tempfile
 import time
@@ -19,7 +18,6 @@ ADAPTER = Path(os.environ.get('NMNM_ADAPTER_ROOT', Path(__file__).resolve().pare
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--host', required=True)
-    parser.add_argument('--generation', choices=['v1', 'v2'], required=True)
     parser.add_argument('--connected', action='store_true', help='V2: use a separate server and terminal home')
     args = parser.parse_args()
     preferred = Path(tempfile.gettempdir()) / 'opencode'
@@ -31,14 +29,8 @@ def main():
         project.mkdir()
         env = {key: value for key, value in os.environ.items() if not key.startswith(('OPENCODE_', 'XDG_', 'AWS_'))}
         env.update(HOME=str(home), XDG_CONFIG_HOME=str(home / 'config'), XDG_DATA_HOME=str(home / 'data'), XDG_CACHE_HOME=str(home / 'cache'), XDG_STATE_HOME=str(home / 'state'), TERM='xterm-256color')
-        v2 = args.generation == 'v2'
-        if not v2 and os.environ.get('NMNM_OPENCODE_V1_DEPS'):
-            prepared = Path(os.environ['NMNM_OPENCODE_V1_DEPS'])
-            shutil.copytree(prepared / 'node_modules', config / 'node_modules')
-            for name in ('package.json', 'package-lock.json'):
-                shutil.copy2(prepared / name, config / name)
-        (config / 'opencode.json').write_text(json.dumps({'plugins' if v2 else 'plugin': [str(ADAPTER)] if v2 else [(ADAPTER / 'index.js').as_uri()]}))
-        (config / ('cli.json' if v2 else 'tui.json')).write_text(json.dumps({'plugins' if v2 else 'plugin': [str(ADAPTER)] if v2 else [(ADAPTER / 'tui.js').as_uri()]}))
+        (config / 'opencode.json').write_text(json.dumps({'plugins': [str(ADAPTER)]}))
+        (config / 'cli.json').write_text(json.dumps({'plugins': [str(ADAPTER)]}))
         bridge_url = (ADAPTER / 'src/bridge-client.js').as_uri()
 
         def bridge(request, directory=project):
@@ -58,9 +50,8 @@ def main():
         server = None
         password = None
         terminal_env = env.copy()
-        arguments = ['--standalone'] if v2 else []
+        arguments = ['--standalone']
         if args.connected:
-            assert v2, '--connected requires V2'
             server = pexpect.spawn(args.host, ['serve', '--hostname', '127.0.0.1', '--port', '0'], cwd=str(home), env=env, encoding='utf-8', codec_errors='replace')
             output = ''
             deadline = time.monotonic() + 30
@@ -83,10 +74,15 @@ def main():
             (observer / 'tui.js').write_text('''export default { id: 'nmnm-terminal-observer', async setup(api) { try {
               const session = await api.client.session.create({ title: 'Second location', location: { directory: DIRECTORY } });
               await api.data.session.sync(session.id);
-              api.keymap.layer(() => ({ mode: 'global', commands: [{ id: 'nmnm-test.move', bind: 'ctrl+alt+l', run() {
+              const bind = () => api.keymap.layer(() => ({ mode: 'global', commands: [{ id: 'nmnm-test.move', bind: 'ctrl+alt+l', run() {
                 api.ui.router.navigate({ type: 'session', sessionID: session.id });
                 api.ui.toast.show({ message: 'Location switched' });
               } }], bindings: ['nmnm-test.move'] }));
+              try { bind(); }
+              catch (error) {
+                if (error?.message !== 'Keymap.Provider is missing') throw error;
+                return api.ui.slot({ append: 'app', render() { bind(); return null; } });
+              }
             } catch (error) { (await import('node:fs')).writeFileSync(ERROR_PATH, String(error.stack)); throw error; } } };'''.replace('DIRECTORY', json.dumps(str(other))).replace('ERROR_PATH', json.dumps(str(root / 'observer-error'))))
             (terminal_config / 'cli.json').write_text(json.dumps({'plugins': [str(ADAPTER), str(observer)]}))
             terminal_env.update(HOME=str(terminal_home), XDG_CONFIG_HOME=str(terminal_home / 'config'), XDG_DATA_HOME=str(terminal_home / 'data'), XDG_CACHE_HOME=str(terminal_home / 'cache'), XDG_STATE_HOME=str(terminal_home / 'state'))
@@ -189,64 +185,50 @@ def main():
             send('Status')
             send('\r')
             wait('Nanomneme status')
-            if not v2:
-                # V1's documented configuration workflow requires a terminal restart.
-                for enabled in [False, True]:
-                    child.terminate(force=True)
-                    (config / 'tui.json').write_text(json.dumps({'plugin': [(ADAPTER / 'tui.js').as_uri()] if enabled else []}))
-                    child = pexpect.spawn(args.host, [str(project)], cwd=str(project), env=env, encoding='utf-8', codec_errors='replace', dimensions=(45, 140))
-                    screen.reset()
-                    wait('ctrl', 45)
+            active_config = Path(terminal_env['XDG_CONFIG_HOME']) / 'opencode' / 'cli.json'
+            for _ in range(2):
+                active_config.write_text(json.dumps({'plugins': ['-nmnm-opencode-tui'] + ([str(observer)] if args.connected else [])}))
+                deadline = time.monotonic() + 30
+                while 'Nanomneme status' in text():
+                    assert time.monotonic() < deadline, 'V2 unload did not close its owned dialog'
+                    pump()
+                send('\x1b[109;7u')
+                assert 'Nanomneme status' not in text(), 'Disabled command remained reachable'
+                active_config.write_text(json.dumps({'plugins': [str(ADAPTER)] + ([str(observer)] if args.connected else [])}))
+                deadline = time.monotonic() + 30
+                while 'Nanomneme status' not in text():
+                    assert time.monotonic() < deadline, 'V2 reload did not restore its command'
                     send('\x1b[109;7u')
-                    if enabled:
-                        wait('Nanomneme status')
-                    else:
-                        assert 'Nanomneme' not in text(), 'Removed V1 plugin remained reachable after restart'
-            if v2:
-                active_config = Path(terminal_env['XDG_CONFIG_HOME']) / 'opencode' / 'cli.json'
-                for _ in range(2):
-                    active_config.write_text(json.dumps({'plugins': ['-nmnm-opencode-tui'] + ([str(observer)] if args.connected else [])}))
-                    deadline = time.monotonic() + 30
-                    while 'Nanomneme status' in text():
-                        assert time.monotonic() < deadline, 'V2 unload did not close its owned dialog'
-                        pump()
-                    send('\x1b[109;7u')
-                    assert 'Nanomneme status' not in text(), 'Disabled command remained reachable'
-                    active_config.write_text(json.dumps({'plugins': [str(ADAPTER)] + ([str(observer)] if args.connected else [])}))
-                    deadline = time.monotonic() + 30
-                    while 'Nanomneme status' not in text():
-                        assert time.monotonic() < deadline, 'V2 reload did not restore its command'
-                        send('\x1b[109;7u')
-                    send('\x1b')
-                    send('\x10')
-                    send('Nanomneme Memory Browser')
-                    wait('Nanomneme Memory Browser')
-                    assert text().count('Nanomneme Memory Browser') == 2, 'Expected one palette result plus search input'
-                    send('\x1b')
-                    send('\x1b[109;7u')
-                    wait('Nanomneme status')
-                if args.connected:
-                    assert not (Path(terminal_env['HOME']) / '.local/share/nanomneme/memory.db').exists()
-                    choose(2)
-                    wait('Source:')
-                    send('Project filler 19')
-                    send('\r')
-                    wait('View detail')
-                    choose(2)
-                    wait('Soft-remove this memory')
-                    send('\x1b[108;7u')  # Observer navigates to an actual second-location session.
-                    wait('Location switched')
-                    click('Confirm')
-                    wait('location changed')
-                    assert not (other / '.nanomneme/memory.db').exists()
-                    assert bridge({'op': 'browse', 'store': 'project', 'limit': 100})['total'] == 21
-                    send('\x1b')
-                    send('\x1b[109;7u')
-                    wait('of 2')  # Server-global records remain visible in All.
-                    send('Project')
-                    send('\r')
-                    wait('of 0')
-            print(f'{args.generation}: rendered hotkey, all tabs, pagination, filtering, detail/back, pin/unpin, cancel, selection restoration, confirmed soft removal, and reopen passed' + ('; unload/reload passed' if v2 else ''))
+                send('\x1b')
+                send('\x10')
+                send('Nanomneme Memory Browser')
+                wait('Nanomneme Memory Browser')
+                assert text().count('Nanomneme Memory Browser') == 2, 'Expected one palette result plus search input'
+                send('\x1b')
+                send('\x1b[109;7u')
+                wait('Nanomneme status')
+            if args.connected:
+                assert not (Path(terminal_env['HOME']) / '.local/share/nanomneme/memory.db').exists()
+                choose(2)
+                wait('Source:')
+                send('Project filler 19')
+                send('\r')
+                wait('View detail')
+                choose(2)
+                wait('Soft-remove this memory')
+                send('\x1b[108;7u')  # Observer navigates to an actual second-location session.
+                wait('Location switched')
+                click('Confirm')
+                wait('location changed')
+                assert not (other / '.nanomneme/memory.db').exists()
+                assert bridge({'op': 'browse', 'store': 'project', 'limit': 100})['total'] == 21
+                send('\x1b')
+                send('\x1b[109;7u')
+                wait('of 2')  # Server-global records remain visible in All.
+                send('Project')
+                send('\r')
+                wait('of 0')
+            print('Rendered OpenCode hotkey, all tabs, pagination, filtering, detail/back, pin/unpin, cancel, selection restoration, confirmed soft removal, reopen and unload/reload passed')
         finally:
             child.terminate(force=True)
             if server:

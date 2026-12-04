@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.12.1 - Pi integration and release-readiness fixes
+
+| Component | Version |
+| --- | --- |
+| Repository | 0.12.1 |
+| `@openlines/nmnm-core` | 0.4.1 |
+| `@openlines/nmnm-cli` | 0.5.1 |
+| `@openlines/nmnm-ui` | 0.1.5 |
+| `@openlines/nmnm-pi` | 0.5.1 |
+| `@openlines/nmnm-opencode` | 0.4.1 |
+| `@openlines/nmnm-claude` | 0.3.2 |
+| `@openlines/nmnm-codex` | 0.4.1 |
+| `@openlines/nmnm-mcp` | 0.1.1 |
+
+### Breaking
+
+- **Node.js:** All component engine ranges now exclude Node 23. Its official builds lack FTS5 in built-in `node:sqlite`, so they cannot run nanomneme. Existing minimums are unchanged; use a supported FTS5-capable Node 22 or Node 24+ runtime.
+- **Pi:** `nmnm-pi` requires **Pi 1.0.0 or later**, with the same minimum for its optional host peer and required TUI peer. Upgrade older hosts before updating the adapter.
+- **Pi codemode:** Memory tools now return objects or `null` instead of JSON strings in codemode. Remove `JSON.parse` around tool calls. Direct model-facing JSON is unchanged.
+- **OpenCode:** `nmnm-opencode` requires **OpenCode 2.0.0 or later**. V1 support and the `NanomnemePlugin` and `nanomnemeTui` named exports are removed. Upgrade the host, replace singular `plugin` entries with `plugins`, and remove old file-based registrations. If you explicitly configure the TUI, move its registration from `tui.jsonc` to global `cli.json`. Existing stores, settings and pins need no migration.
+- **OpenCode tool results:** Retain, recall and retrieve responses over 50 KiB now return a `truncated` summary with IDs and previews instead of full records. Scripts that read these results must handle summaries. Narrow retrieval or use the core CLI/export for full data; do not retry a successful write.
+
+### Changed
+
+- `nmnm-core` consumers require compatible patched-core ranges; CLI also requires the updated UI. Claude bundles regenerated core/logging runtimes. Codex installations need preparation and restart; standalone MCP archives need rebuilding.
+- The development lock uses Pi 1.8.0; host checks accept stable 1.8 patches. Pi storage, trust and transient context are unchanged.
+- Removing OpenCode V1 also removes its plugin dependency, Zod/Effect TOML overrides and standalone audit exception.
+
+### Added
+
+- Tool annotations mark recall/retrieval read-only and idempotent; retention potentially destructive/non-idempotent; soft removal potentially destructive/idempotent. Permissions and project trust still apply.
+- Real SDK/QuickJS nested-call tests cover CRUD, nulls, truncation, validation/core failures, permission denial, project/global trust and mutation-triggered context refresh/removal.
+- Output schemas for all four `nmnm-pi` memory tools, with identical bounded text/structured values, missing-target nulls and oversized-result summaries. Neither channel exposes unbounded originals.
+- Blocking `nmnm-pi` lanes cover exact 1.0.0 and patch lines through 1.8, replacing pre-floor lanes. Full release-cohort pinning/verification prevents older caret dependencies from retaining newer internals. Modern lanes require threading tests; exact-floor/current lanes require the selected CLI's seven-case native compaction probe. Missing, skipped or empty required suites fail.
+- Blocking `nmnm-opencode` lanes cover 2.0.0, 2.0.29, 2.3.0 and 2.4.4. Each requires native tool/RPC routing, brief delivery, compaction capture and a connected terminal with live reload.
+- Blocking Node compatibility CI runs the full repository suite and generated-runtime checks on the exact Node 22.19.0 engine floor and Node 24, 25 and 26 for PRs, main and tagged releases. The runner verifies the installed version; regression tests cover lane selection and engine ranges. Node 23 is excluded because its official builds lack built-in FTS5.
+
+### Fixed
+
+- `nmnm-core` preserves embedded `NUL` through SQLite-side JSON quoting before Node decoding, without migration or content rewrites. Patches/restores preserve hidden tails; verification detects hidden field/tag/schema-version suffixes and full-content FTS mismatches; briefs reject mismatched suffix edits.
+  - Generic-content, JSONL, packed-core and bundled-`nmnm-claude` regressions cover this. Summary control validation is unchanged; previously overwritten content is not automatically recovered.
+- `nmnm-core` rejects dangling database symlinks without leaving empty targets after failed publication; valid store symlinks and concurrent first-use writers still work. `nmnm-core`, `nmnm-cli`, bundled-`nmnm-claude` and packed-consumer regressions cover creation safety.
+- `nmnm-opencode` defers browser keymap registration until the provider mounts on 2.0.0. Unloading releases the slot and aborts browser requests.
+- `nmnm-opencode` bounds successful results before bridge transport without changing stored data. Post-start buffer/exit/parse failures report unknown outcomes without logging failure; only spawn errors without a child PID emit host-side failed diagnostics. Regressions cover exact byte limits, Unicode/JSON escaping, metadata, large pages, complete stored content and Node/Bun transport.
+- `nmnm-pi` retrieval schemas accept optional numeric BM25 scores; ordinary memory schemas remain unscored. Direct, SDK/codemode and packed-package checks cover scored retrieval.
+- `nmnm-pi` TUI browser clamps deeply invalidated pages after concurrent removals, preserving counts, rows and pagination focus in regular/fullscreen layouts.
+
+### Verification
+
+- Installed CLI checks covered memory edits, JSONL transfers, and database verification and repair. The `nmnm-cli` and `nmnm-opencode` tools preserved text containing `NUL` bytes.
+- `nmnm-pi` passed compatibility checks on 1.0.0, 1.0.4, 1.2.0, 1.5.2, 1.6.1, 1.7.0 and 1.8.0, with compaction capture checked on 1.0.0 and 1.8.0. Pi 1.8.0 also passed project/global isolation, regular and fullscreen `/memory`, and standalone MCP memory checks.
+- `nmnm-opencode` passed memory, brief, compaction capture, and terminal reload checks on 2.0.0, 2.0.29, 2.3.0 and 2.4.4, including installed packages on 2.0.0 and 2.4.4. Host checks used local test providers, not paid services. Windows remains unverified.
+- `nmnm-ui` workbench browsing and editing passed in Chromium, Firefox and WebKit. Automated accessibility checks reported no violations; some contrast checks still need manual review.
+- The standalone `nmnm-opencode` install had no reported dependency advisories. The repository audit flagged four packages with moderate findings in MCP HTTP and Anthropic webhook dependencies. It reported no high or critical findings. Neither audit covers dependencies installed by the host.
+
 ## 0.12.0 - Standalone MCP adapter
 
 | Component | Version |

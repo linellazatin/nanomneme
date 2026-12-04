@@ -1,10 +1,23 @@
 # nmnm-mcp
 
-Standalone Nanomneme memory server for local stdio MCP clients. Requires Node.js 22.19.0 or newer with built-in SQLite and FTS5. Project and global storage are supported on macOS and Linux.
+Standalone Nanomneme memory server for local stdio MCP clients. Requires Node.js 22.19.0 or newer (excluding Node 23, which lacks built-in FTS5) with built-in SQLite and FTS5. Project and global storage are supported on macOS and Linux.
 
 ## Install
 
-From the repository root, run `npm ci` and `npm run mcp:pack -- <output-directory>`. Create a stable installation directory and extract the printed archive with `tar -xzf <archive> -C <install-directory> --strip-components=1`. The archive ships checkout core, Logslines, and the locked production dependencies. The extracted server runs offline with Node.
+### Install from checkout
+
+1. Run `npm ci` from the repository root. No build or pack step is needed.
+2. Follow the [client registration examples](#register-in-your-client). Use an absolute path to Node and replace `/path/to/install/mcp/launch.js` with `/absolute/path/to/nanomneme/adapters/mcp/mcp/launch.js`.
+3. Keep the client's working directory set to the intended workspace, not the checkout. To override workspace selection, pass `--project-dir` or `--project-env`.
+
+### Install from an archive
+
+1. Run `npm ci` from the repository root.
+2. Run `npm run mcp:pack -- <output-directory>` to build the archive.
+3. Create a stable installation directory and extract the printed archive with `tar -xzf <archive> -C <install-directory> --strip-components=1`.
+4. Follow the [client registration examples](#register-in-your-client) using absolute paths to Node and the extracted `mcp/launch.js`.
+
+The archive bundles checkout core, Logslines, and the locked production dependencies. The extracted server runs offline with Node.
 
 ## Tools
 
@@ -56,7 +69,7 @@ Put shared defaults in the default user file or the file selected by `--config`.
 
 ### Logslines
 
-Logging defaults off. The selected user file can override `logging.enabled` from `~/.local/share/nanomneme/config.jsonc`. Project settings have no logging authority. Invalid applicable logging configuration disables emission. The first eligible memory operation caches the setting until restart. Logs append to `~/.local/share/nanomneme/logs/nmnm-mcp.jsonl`. Context reads, discovery, requests rejected before dispatch, and host denials emit no row. [Logslines record contract](../../docs/LOGGER.md#configuration-and-record-contract)
+Logging defaults off. The selected user file can override `logging.enabled` from `~/.local/share/nanomneme/config.jsonc`. Project settings have no logging authority. Invalid applicable logging configuration disables emission. The first eligible memory operation caches the setting until restart. Logs append to `~/.local/share/nanomneme/logs/nmnm-mcp.jsonl`. Context reads, discovery, requests rejected before dispatch, and host denials emit no row. [Logslines record contract](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md#configuration-and-record-contract)
 
 ## Register in your client
 

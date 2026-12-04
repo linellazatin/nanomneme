@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { stripVTControlCharacters } from 'node:util';
 import { Container, TuiMainScreen, TuiAltScreen } from '@earendil-works/pi-tui';
 
 import { pinsPath, readPins } from '../src/context.js';
@@ -134,6 +135,57 @@ for (const remaining of [15, 0]) {
     assert.equal(screens, 2);
     assert.equal(runMemory({ cwd: browser.cwd, operation: 'retrieve', input: {} }).total, remaining);
   });
+}
+
+for (const mode of ['regular', 'fullscreen']) {
+  for (const remaining of [0, 15, 35]) {
+    test(`Pi ${mode} browser clamps deep pagination when concurrent removals leave ${remaining} records`, async t => {
+      const browser = fixture(t);
+      const memories = Array.from({ length: 85 }, (_, index) => browser.retain(`Record ${index}`));
+      let screens = 0;
+      await browser.command('browse', {
+        notify() {},
+        custom: factory => new Promise((resolve, reject) => {
+          const screen = terminal();
+          const renderer = mode === 'regular' ? new TuiMainScreen(screen, false) : new TuiAltScreen(screen, false);
+          renderer.requestRender = () => {};
+          try {
+            const component = factory(renderer, theme, keys, resolve);
+            screens += 1;
+            if (screens === 1) component.handleInput('l');
+            if (screens <= 3) {
+              for (let index = 0; index < component.items().length; index++) component.handleInput('k');
+              const nextPage = component.items().findIndex(item => item.key === 'next-page');
+              assert.ok(nextPage >= 0);
+              for (let index = 0; index < nextPage; index++) component.handleInput('j');
+              component.handleInput('\r');
+              return;
+            }
+            assert.equal(screens, 4);
+            for (const memory of memories.slice(remaining)) {
+              runMemory({ cwd: browser.cwd, operation: 'remove', input: { id: memory.id } });
+            }
+            const editor = new Container();
+            editor.addChild(component);
+            if (mode === 'fullscreen') {
+              const empty = () => new Container();
+              const { root } = createChatViewport({ document: empty(), pendingMessages: empty(), status: empty(), editor, footer: empty() });
+              renderer.setLayoutRoot(root);
+              renderer.altScreenActive = true;
+            } else renderer.addChild(editor);
+            renderer.doRender();
+            const lines = (mode === 'regular' ? renderer.previousLines : renderer.previousScreen).map(stripVTControlCharacters);
+            assert.ok(lines.some(line => line.includes(`showing ${remaining ? 15 : 0} of ${remaining}`)), lines.join('\n'));
+            assert.equal(lines.some(line => line.includes('[project]')), remaining > 0);
+            assert.equal(component.items().some(item => item.key === 'previous-page'), remaining === 35);
+            assert.equal(component.items().some(item => item.key === 'next-page'), false);
+            component.handleInput('\x1b');
+          } catch (error) { reject(error); }
+          finally { renderer.stop({ preserveScreen: true }); }
+        }),
+      }, 'tui');
+    });
+  }
 }
 
 for (const mode of ['regular', 'fullscreen']) {

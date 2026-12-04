@@ -146,6 +146,89 @@ test('read and remove handlers leave a missing selected store absent', () => {
   }
 });
 
+test('tool responses preserve exact byte-limit results and summarize oversized writes', () => {
+  const cwd = temporaryDirectory('nmnm-opencode-response-boundary-');
+  const ctx = { cwd, home: cwd, platform: 'darwin' };
+  try {
+    const original = runMemory({ ...ctx, operation: 'retain', input: { content: 'x' } });
+    const overhead = Buffer.byteLength(JSON.stringify(original), 'utf8') - 1;
+    for (const delta of [0, 1]) {
+      const mutations = [];
+      const result = handleTool('retain_memory', { id: original.id, content: 'x'.repeat(50 * 1024 - overhead + delta) }, ctx, { onMutation: reason => mutations.push(reason) });
+      assert.deepEqual(mutations, ['retain']);
+      const value = JSON.parse(result.text);
+      assert.deepEqual(result.details, value);
+      if (delta === 0) {
+        assert.equal(Buffer.byteLength(result.text, 'utf8'), 50 * 1024);
+        assert.equal(value.id, original.id);
+        assert.equal(value.truncated, undefined);
+      } else {
+        assert.equal(value.truncated, true);
+        assert.equal(value.original_bytes, 50 * 1024 + 1);
+        assert.equal(value.limit_bytes, 50 * 1024);
+        assert.equal(value.memory.id, original.id);
+        assert.match(value.guidance, /CLI.*export/i);
+        assert.ok(Buffer.byteLength(result.text, 'utf8') <= 50 * 1024);
+      }
+    }
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('tool response bounds count UTF-8 and JSON escapes without rewriting stored content', () => {
+  const cwd = temporaryDirectory('nmnm-opencode-response-unicode-');
+  const ctx = { cwd, home: cwd, platform: 'darwin' };
+  try {
+    for (const content of ['😀'.repeat(13000), '"\\'.repeat(14000), '\0'.repeat(9000)]) {
+      const result = handleTool('retain_memory', { content }, ctx);
+      const value = JSON.parse(result.text);
+      assert.equal(value.truncated, true);
+      assert.ok(Buffer.byteLength(result.text, 'utf8') <= 50 * 1024);
+      assert.deepEqual(result.details, value);
+      assert.equal(value.memory.content_preview.isWellFormed(), true);
+      assert.equal(runMemory({ ...ctx, operation: 'recall', input: { id: value.memory.id } }).content, content);
+    }
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('oversized metadata and namespaces stay out of bounded tool acknowledgements', () => {
+  const cwd = temporaryDirectory('nmnm-opencode-response-metadata-');
+  const ctx = { cwd, home: cwd, platform: 'darwin' };
+  try {
+    const namespace = 'a'.repeat(60 * 1024);
+    const metadata = { private: 'PRIVATE_METADATA'.repeat(5000) };
+    const result = handleTool('retain_memory', { content: 'Small body', namespace, metadata }, ctx);
+    const value = JSON.parse(result.text);
+    assert.equal(value.truncated, true);
+    assert.ok(value.memory.namespace.length <= 243);
+    assert.equal(result.text.includes('PRIVATE_METADATA'), false);
+    assert.deepEqual(result.details, value);
+    const stored = runMemory({ ...ctx, operation: 'recall', input: { id: value.memory.id } });
+    assert.equal(stored.namespace, namespace);
+    assert.equal(stored.metadata.private, metadata.private);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
+test('oversized retrieval pages retain totals and only the bounded leading summaries', () => {
+  const cwd = temporaryDirectory('nmnm-opencode-response-page-');
+  const ctx = { cwd, home: cwd, platform: 'darwin' };
+  try {
+    for (let i = 0; i < 100; i++) runMemory({ ...ctx, operation: 'retain', input: {
+      content: `row-${i} ` + '😀'.repeat(240), namespace: `row-${i}-` + 'a'.repeat(300),
+    } });
+    const params = { limit: 100 };
+    const full = runMemory({ ...ctx, operation: 'retrieve', input: params });
+    const result = handleTool('retrieve_memory', params, ctx);
+    const value = JSON.parse(result.text);
+    assert.equal(value.truncated, true);
+    assert.equal(value.total, 100);
+    assert.equal(value.returned_items, value.items.length);
+    assert.ok(value.items.length > 0 && value.items.length < 100);
+    assert.deepEqual(value.items.map(item => item.id), full.items.slice(0, value.items.length).map(item => item.id));
+    assert.ok(Buffer.byteLength(result.text, 'utf8') <= 50 * 1024);
+    assert.deepEqual(result.details, value);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+
 test('handleTool rejects an unknown tool name', () => {
   assert.throws(() => handleTool('forget_memory', {}, { cwd: '/tmp' }), /unknown nanomneme tool/);
 });

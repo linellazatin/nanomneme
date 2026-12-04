@@ -1,6 +1,6 @@
 # nmnm-claude
 
-Claude Code adapter for [nanomneme](../../README.md): a plugin that gives Claude native, observable memory tools backed by the shared nanomneme SQLite store, plus bounded memory injection at session start. Memory is reusable across Claude, Pi, and other adapters; only the harness-facing surface differs.
+Claude Code adapter for [nanomneme](https://github.com/linellazatin/nanomneme/blob/main/README.md): a plugin that gives Claude native, observable memory tools backed by the shared nanomneme SQLite store, plus bounded memory injection at session start. Memory is reusable across Claude, Pi, and other adapters; only the harness-facing surface differs.
 
 ## Features
 
@@ -19,11 +19,11 @@ PreCompact adds checkpoint/retention instructions to Claude’s existing compact
 | Compaction autosummaries | Default-off `summary.autocapture.enabled`; valid matching output saves with Claude source and receipt; the compaction model must omit checkpoints not permitted by retention guidance |
 | Briefs | Independently enable `brief.enabled` for existing context-hook delivery within context budgets |
 
-No extra inference, transcript reads or repair turns. See the [overview and matrix](../../README.md#project-summaries-and-startup-briefs), [capture lifecycle](docs/CLAUDE_ADAPTER_MANUAL.md#automatic-compaction-checkpoints) and [manual JSON contract](../../docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs).
+No extra inference, transcript reads or repair turns. See the [overview and matrix](https://github.com/linellazatin/nanomneme/blob/main/README.md#project-summaries-and-startup-briefs), [capture lifecycle](docs/CLAUDE_ADAPTER_MANUAL.md#automatic-compaction-checkpoints) and [manual JSON contract](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs).
 
 ## Install
 
-Requires Claude Code 2.1.196 or later and Node.js 22.13+ with FTS5 in built-in `node:sqlite`. Upgrade Claude Code before updating the plugin. Older hosts may reject the entire hook file even when capture is disabled. Install through the nanomneme marketplace (`.claude-plugin/marketplace.json` at the repo root):
+Requires Claude Code 2.1.196 or later and Node.js 22.13+ (excluding Node 23, which lacks built-in FTS5) with FTS5 in built-in `node:sqlite`. Upgrade Claude Code before updating the plugin. Older hosts may reject the entire hook file even when capture is disabled. Install through the nanomneme marketplace (`.claude-plugin/marketplace.json` at the repo root):
 
 ```
 /plugin marketplace add linellazatin/nanomneme
@@ -58,13 +58,13 @@ Opt-in [automatic compaction checkpoints](docs/CLAUDE_ADAPTER_MANUAL.md#automati
 
 ## Shared opt-in diagnostics
 
-Diagnostics default off. Enable shared `logging.enabled` in `~/.local/share/nanomneme/config.jsonc`. User-level adapter settings can override it. Raw error messages are not redacted. See the [Logger manual](../../docs/LOGGER.md#configuration-and-record-contract) for configuration, record fields, permissions, and privacy boundaries.
+Diagnostics default off. Enable shared `logging.enabled` in `~/.local/share/nanomneme/config.jsonc`. User-level adapter settings can override it. Raw error messages are not redacted. See the [Logger manual](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md#configuration-and-record-contract) for configuration, record fields, permissions, and privacy boundaries.
 
 Claude uses its existing user settings resolver (`CLAUDE_PLUGIN_DATA` when supplied, otherwise `~/.claude/nmnm.jsonc`). Explicit MCP 4Rs and management mutations are observed; context hooks and read-only management are unlogged. Restart the MCP process to refresh cached settings. Correlation is null.
 
 Pin mutations use a same-directory lock and atomic replacement. Competing writers receive a retry error; locks are never reclaimed automatically. After a crash, stop all adapter writers, remove the affected pin file’s `.lock` manually, then retry.
 
-`src/logslines.js` binds this adapter to its local `src/logging-runtime.generated.js`, built from the same shared observer source as core's logging export. Persistence uses the separate local `src/core-runtime.generated.js`; neither runtime requires an installed core package. See the [Logger manual](../../docs/LOGGER.md#source-and-artifact-map) for file roles and build rules.
+`src/logslines.js` binds this adapter to its local `src/logging-runtime.generated.js`, built from the same shared observer source as core's logging export. Persistence uses the separate local `src/core-runtime.generated.js`; neither runtime requires an installed core package. See the [Logger manual](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md#source-and-artifact-map) for file roles and build rules.
 
 ## Project startup briefs
 

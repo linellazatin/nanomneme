@@ -1,6 +1,6 @@
 {
   "name": "@openlines/nmnm-pi",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Pi coding agent adapter for nanomneme local SQLite memory",
   "type": "module",
   "keywords": [
@@ -28,14 +28,20 @@
   ],
   "dependencies": {
     "jsonc-parser": "3.3.1",
-    "@openlines/nmnm-core": "^0.4.0"
+    "@openlines/nmnm-core": "^0.4.1"
   },
   "peerDependencies": {
-    "@earendil-works/pi-tui": "*",
+    "@earendil-works/pi-coding-agent": ">=1.0.0",
+    "@earendil-works/pi-tui": ">=1.0.0",
     "typebox": "*"
   },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.19.0 <23 || >=24"
   },
   "license": "MIT",
   "publishConfig": {

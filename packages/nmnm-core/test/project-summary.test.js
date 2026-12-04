@@ -19,6 +19,22 @@ function store(t) {
   return { db, path };
 }
 
+test('read-only briefs reject content edits hidden after embedded NUL', t => {
+  const { db, path } = store(t);
+  const summary = { format: 'nanomneme/native-compaction-summary', format_version: 1,
+    title: 'NUL checkpoint', as_of: '2026-11-25T09:00:00.000Z', text: 'alpha beta' };
+  assert.throws(() => db.retainSummary({ summary: { ...summary, text: 'alpha\0beta' } }), /Invalid native summary text/);
+  const record = db.retainSummary({ summary });
+  db.retain({ id: record.id, content: record.content + '\0unvalidated suffix' });
+  const reader = core.open(path, { readOnly: true });
+  try {
+    const brief = reader.brief();
+    assert.deepEqual(brief.source_ids, []);
+    assert.equal(brief.skipped_invalid, 1);
+    assert.equal(reader.verify().ok, true);
+  } finally { reader.close(); }
+});
+
 test('capture instructions and extraction require one bounded event-specific validated block', () => {
   assert.equal(typeof core.summaryCaptureInstructions, 'function');
   const options = { token: captureId, as_of: fixture.base_payload.as_of };

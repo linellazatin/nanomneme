@@ -1,7 +1,7 @@
 ---
 name: memory
 description: Use when a user states a durable fact, decision, preference, or instruction worth remembering across Codex sessions; when they ask what is remembered; or when a memory should be corrected or removed.
-compatibility: macOS and Linux with Node.js 22.19+ and the Nanomneme direct stdio MCP launcher registered for the Codex session directory.
+compatibility: macOS and Linux with Node.js 22.19+ (excluding Node 23, which lacks built-in FTS5) and the Nanomneme direct stdio MCP launcher registered for the Codex session directory.
 ---
 
 # Nanomneme memory

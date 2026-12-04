@@ -19,7 +19,7 @@ The CLI manages supplied structured/native project summaries. Codex hooks delive
 | Compaction autosummaries | **Deferred** pending a suitable integration; enabled capture requests report unavailable, with no transcript reader or later model/tool-turn fallback |
 | Briefs | Independently enable `brief.enabled` for existing registered/trusted context-hook delivery within budgets |
 
-Supplied summaries and brief rendering need no additional model. See the [overview and matrix](../../README.md#project-summaries-and-startup-briefs), [current capture limits](docs/CODEX_ADAPTER_MANUAL.md#automatic-capture-availability) and [manual JSON contract](../../docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs).
+Supplied summaries and brief rendering need no additional model. See the [overview and matrix](https://github.com/linellazatin/nanomneme/blob/main/README.md#project-summaries-and-startup-briefs), [current capture limits](docs/CODEX_ADAPTER_MANUAL.md#automatic-capture-availability) and [manual JSON contract](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs).
 
 ## Quick start
 
@@ -27,7 +27,7 @@ Existing marketplace-plugin users must follow the [migration procedure](docs/COD
 
 ### First-time installation
 
-Check out the repository at a stable path without spaces and run these commands from its root with Node 22.19+ and Codex available. The checkout restriction avoids existing repository-test URL handling failures; the direct adapter entrypoints themselves support spaced installation paths.
+Check out the repository at a stable path without spaces and run these commands from its root with Node 22.19+ (excluding Node 23, which lacks built-in FTS5) and Codex available. The checkout restriction avoids existing repository-test URL handling failures; the direct adapter entrypoints themselves support spaced installation paths.
 
 ```sh
 npm ci
@@ -94,11 +94,11 @@ MCP diagnostics reuse the same opt-in configuration and Logslines component belo
 
 ## Shared opt-in diagnostics
 
-Diagnostics default off. Enable shared `logging.enabled` in `~/.local/share/nanomneme/config.jsonc`. User-level adapter settings can override it. Raw error messages are not redacted. See the [Logger manual](../../docs/LOGGER.md#configuration-and-record-contract) for configuration, record fields, permissions, and privacy boundaries.
+Diagnostics default off. Enable shared `logging.enabled` in `~/.local/share/nanomneme/config.jsonc`. User-level adapter settings can override it. Raw error messages are not redacted. See the [Logger manual](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md#configuration-and-record-contract) for configuration, record fields, permissions, and privacy boundaries.
 
 Codex reads `logging.enabled` from the same native `$CODEX_HOME/nmnm.jsonc`; project settings cannot enable logging. Handler-executed 4Rs are observed once. Correlation uses nonempty launch-provided `CODEX_THREAD_ID`, falling back to `CODEX_SESSION_ID`, otherwise null; request-supplied correlation is rejected. Each connection fixes logging settings at its first observed operation; restart to adopt configuration changes. Discovery, schema rejection and context hooks remain outside memory logging.
 
-`src/logslines.js` binds this adapter to core’s shared logging runtime; it does not contain a separate observer or generated bundle. See the [Logger manual](../../docs/LOGGER.md#source-and-artifact-map) for file roles and build rules.
+`src/logslines.js` binds this adapter to core’s shared logging runtime; it does not contain a separate observer or generated bundle. See the [Logger manual](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md#source-and-artifact-map) for file roles and build rules.
 
 ## Validation
 

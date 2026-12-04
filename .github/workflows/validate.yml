@@ -24,22 +24,13 @@ concurrency:
 
 jobs:
   opencode-compatibility:
-    name: OpenCode ${{ matrix.generation }} ${{ matrix.version }} (native and terminal)
+    name: OpenCode ${{ matrix.version }} (native and terminal)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - generation: v1
-            version: '1.19.0'
-            package: opencode-ai
-          - generation: v2
-            version: '2.0.29'
-            package: '@opencode/cli'
-          - generation: v2
-            version: '2.3.0'
-            package: '@opencode/cli'
+        version: ['2.0.0', '2.0.29', '2.3.0', '2.4.4']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,16 +48,14 @@ jobs:
       - name: Install isolated native host
         timeout-minutes: 3
         env:
-          HOST_PACKAGE: ${{ matrix.package }}
           HOST_VERSION: ${{ matrix.version }}
         # The native launcher requires the host package's postinstall script.
-        run: npm install --prefix "$RUNNER_TEMP/opencode-host" --no-audit --no-fund --no-package-lock "$HOST_PACKAGE@$HOST_VERSION"
+        run: npm install --prefix "$RUNNER_TEMP/opencode-host" --no-audit --no-fund --no-package-lock "@opencode/cli@$HOST_VERSION"
       - name: Validate native adapter and rendered terminal
         timeout-minutes: 6
         env:
-          HOST_GENERATION: ${{ matrix.generation }}
           HOST_VERSION: ${{ matrix.version }}
-        run: node scripts/check-opencode-compatibility.js "$HOST_GENERATION" "$HOST_VERSION" "$RUNNER_TEMP/opencode-host/node_modules/.bin/opencode"
+        run: node scripts/check-opencode-compatibility.js "$HOST_VERSION" "$RUNNER_TEMP/opencode-host/node_modules/.bin/opencode"
       - name: Ensure tracked dependency metadata is unchanged
         run: git diff --exit-code -- package.json package-lock.json adapters/opencode/package.json
 
@@ -114,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        host: ['0.87.0', '~0.87.0', '~0.99.0', '~1.2.0', '~1.5.0', '~1.6.0']
+        host: ['1.0.0', '~1.0.0', '~1.2.0', '~1.5.0', '~1.6.0', '~1.7.0', '~1.8.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -125,10 +114,29 @@ jobs:
       - name: Install selected host and run adapter compatibility suite
         env:
           PI_HOST_RANGE: ${{ matrix.host }}
-          NMNM_PI_REQUIRE_THREADING_TESTS: ${{ (matrix.host == '~1.5.0' || matrix.host == '~1.6.0') && '1' || '0' }}
+          NMNM_PI_REQUIRE_THREADING_TESTS: ${{ (matrix.host == '~1.5.0' || matrix.host == '~1.6.0' || matrix.host == '~1.7.0' || matrix.host == '~1.8.0') && '1' || '0' }}
+          NMNM_PI_REQUIRE_NATIVE_TESTS: ${{ (matrix.host == '1.0.0' || matrix.host == '~1.8.0') && '1' || '0' }}
         run: node scripts/check-pi-compatibility.js "$PI_HOST_RANGE"
       - name: Ensure tracked dependency metadata is unchanged
         run: git diff --exit-code -- package.json package-lock.json adapters/pi/package.json
+
+  node-compatibility:
+    name: Node ${{ matrix.node }} (repository tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # Exact engine floor and newer stable majors; Node 23 lacks built-in FTS5.
+        node: ['22.19.0', '24', '25', '26']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-node-compatibility.js "${{ matrix.node }}"
 
   ui:
     name: Rendered UI checks

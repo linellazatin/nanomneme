@@ -44,17 +44,17 @@ The workbench displays manual and captured summaries as ordinary notes with cont
 | Autosummaries | Inspect/manage saved adapter records through ordinary lifecycle controls; no compaction capture |
 | Briefs | No dedicated renderer or delivery; use `nmnm brief` or adapter context delivery |
 
-Generic UI edits can invalidate brief eligibility; repair with a same-format CLI summary update. See the [overview and matrix](../../README.md#project-summaries-and-startup-briefs) and [editing boundaries](#editing).
+Generic UI edits can invalidate brief eligibility; repair with a same-format CLI summary update. See the [overview and matrix](https://github.com/linellazatin/nanomneme/blob/main/README.md#project-summaries-and-startup-briefs) and [editing boundaries](#editing).
 
 ## Launch
 
 Initial launch before registering a store; screenshots use disposable sample memories.
 
-![Initial nmnm ui launch with no stores selected](docs/img/first-launch.png)
+![Initial nmnm ui launch with no stores selected](https://raw.githubusercontent.com/linellazatin/nanomneme/main/packages/nmnm-ui/docs/img/first-launch.png)
 
 Requirements:
 
-- Node.js `22.19.0` or newer with built-in `node:sqlite` and FTS5.
+- Node.js `22.19.0` or newer (excluding Node 23, which lacks built-in FTS5) with built-in `node:sqlite` and FTS5.
 - The CLI with its UI dependency, or a repository checkout with workspace dependencies installed through `npm install`. Dependency requirements are recorded in the package manifests.
 - Existing compatible Nanomneme database; adding a store never creates it.
 - Browser with JavaScript and tab-session storage enabled.
@@ -109,7 +109,7 @@ node packages/nmnm-ui/bin/nmnm-ui.js --port 8080 --no-auto
 - UI imports dynamically only for `nmnm ui`. Installing it does not start a daemon, server, or browser; terminal memory commands do not load UI.
 - UI exports `launchWorkbench(args, { command })` from its package root; standalone and CLI launch share flags, browser dispatch, and shutdown.
 - npm package contents include `bin/`, four explicitly listed runtime files in `src/`, `public/`, the web standards guide, README, and licenses. Tests, README screenshots, and build-only `src/ui-logger.js` are excluded; screenshots are available in the repository.
-- CLI/UI require Node `22.19.0` or newer; independently installed core retains its own runtime requirement.
+- CLI/UI require Node `22.19.0` or newer (excluding Node 23, which lacks built-in FTS5); independently installed core retains its own runtime requirement.
 - Package manifests and the changelog record releases; publication remains a separate maintainer action. Use installed version output to distinguish a registry installation from a checkout.
 - For subsequent releases, publish any new core version first, then UI, then CLI. Validate tarballs before publishing; do not republish an existing version.
 - Existing tagged-release workflow also publishes UI before CLI. Publication remains a separate maintainer action.
@@ -118,7 +118,7 @@ node packages/nmnm-ui/bin/nmnm-ui.js --port 8080 --no-auto
 
 Browse local folders and select an existing Nanomneme database.
 
-![Store picker showing an existing memory database](docs/img/store-selection.png)
+![Store picker showing an existing memory database](https://raw.githubusercontent.com/linellazatin/nanomneme/main/packages/nmnm-ui/docs/img/store-selection.png)
 
 | Store | Common database path |
 | --- | --- |
@@ -140,14 +140,14 @@ Browse local folders and select an existing Nanomneme database.
 - `(store, id)` identifies a record; resolved paths remain visible in rows and details.
 - Selecting a database does not rewrite record scope or provenance.
 - Uncheck a store to exclude it from browsing. Unchecking does not disable editing; use Disable editing separately.
-- Registration opens read-only with `create: false` and checks core verification results for schema/SQLite integrity failures. Missing, unreadable, unrelated, or structurally incompatible databases report errors without registration or mutation. Enabling editing repeats this check before opening a writer. That writable open can install or upgrade core's optional performance index before a memory is changed; read-only registration does neither. See [core upgrade behavior](../../docs/CORE_CLI_MANUAL.md#optional-index-upgrades).
+- Registration opens read-only with `create: false` and checks core verification results for schema/SQLite integrity failures. Missing, unreadable, unrelated, or structurally incompatible databases report errors without registration or mutation. Enabling editing repeats this check before opening a writer. That writable open can install or upgrade core's optional performance index before a memory is changed; read-only registration does neither. See [core upgrade behavior](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#optional-index-upgrades).
 - No recursive workspace discovery, database creation, or schema migration during registration.
 
 ## Source, search, and filters
 
 Combine recorded source, content search, kind, namespace, and tag filters.
 
-![Memories filtered by Claude Code source, search text, kind, namespace, and tag](docs/img/source-search-filters.png)
+![Memories filtered by Claude Code source, search text, kind, namespace, and tag](https://raw.githubusercontent.com/linellazatin/nanomneme/main/packages/nmnm-ui/docs/img/source-search-filters.png)
 
 - Source choices come from `metadata.source` across all lifecycle states in selected stores.
 - Typical recorded values: `pi`, `claude-code`, `opencode`, `codex`; custom recorded strings remain selectable.
@@ -164,11 +164,11 @@ Combine recorded source, content search, kind, namespace, and tag filters.
 
 ## Editing
 
-Project work summaries appear as ordinary notes in namespace `project-summary`; no dedicated summary editor is provided. Generic content, kind or namespace edits can make a summary ineligible for briefs. To repair it, first restore `kind: note` and `namespace: project-summary` through the editor or ordinary `retain` if changed, then use CLI `summary update` with a complete payload. The update requires an active project-scoped record with a supported summary marker in metadata. See the [summary contract](../../docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs).
+Project work summaries appear as ordinary notes in namespace `project-summary`; no dedicated summary editor is provided. Generic content, kind or namespace edits can make a summary ineligible for briefs. To repair it, first restore `kind: note` and `namespace: project-summary` through the editor or ordinary `retain` if changed, then use CLI `summary update` with a complete payload. The update requires an active project-scoped record with a supported summary marker in metadata. See the [summary contract](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs).
 
 Enable editing for a store, then inspect and update a memory's editable fields.
 
-![Authorized memory editor with content, classification, tags, confidence, and expiry fields](docs/img/editing.png)
+![Authorized memory editor with content, classification, tags, confidence, and expiry fields](https://raw.githubusercontent.com/linellazatin/nanomneme/main/packages/nmnm-ui/docs/img/editing.png)
 
 1. Select a record and inspect its source, scope, and resolved store path.
 2. Choose Enable editing for that store.
@@ -199,7 +199,7 @@ Enable editing for a store, then inspect and update a memory's editable fields.
 
 The Removed view exposes restore and permanent purge actions.
 
-![Removed memory with Restore and Purge permanently controls](docs/img/lifecycle-cleanup.png)
+![Removed memory with Restore and Purge permanently controls](https://raw.githubusercontent.com/linellazatin/nanomneme/main/packages/nmnm-ui/docs/img/lifecycle-cleanup.png)
 
 | View | Definition | Available cleanup |
 | --- | --- | --- |
@@ -248,7 +248,7 @@ The Removed view exposes restore and permanent purge actions.
 - Successful reads, filters, store selection, editing authorization, navigation, help/version, canceled actions, and empty patches emit nothing.
 - Browser errors use authenticated best-effort reports capped at 600 message characters. Reports cannot reach an unavailable server; errors before browser reporting initializes are not captured.
 - Records omit structured memory content, IDs, paths, queries, launch credentials, and stacks. Raw error messages are preserved without redaction and may contain sensitive input or paths. Review logs before sharing.
-- File roles and generation rules: [Logger manual](../../docs/LOGGER.md#source-and-artifact-map).
+- File roles and generation rules: [Logger manual](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md#source-and-artifact-map).
 - Mutations reuse `@openlines/nmnm-core/logging`. General errors use a UI-only bundled Logslines emitter; the shared logging implementation remains unchanged.
 
 ## Current limitations
@@ -262,7 +262,7 @@ The Removed view exposes restore and permanent purge actions.
 - **Lifecycle restrictions:** expired records cannot be soft-removed; removed records require restoration before editing.
 - **Session-only configuration:** store registrations are not saved to disk; browser reload resets selection/filter state. Other browser tabs do not automatically synchronize their displayed editing state.
 - **Platform coverage:** Linux/macOS have standard global-path selection. Other platforms need explicit custom paths; comprehensive Windows validation is not claimed.
-- **Recovery:** no UI backup, transfer, repair, undo, or automatic cleanup. See the [Core and CLI Manual](../../docs/CORE_CLI_MANUAL.md#portability-and-recovery).
+- **Recovery:** no UI backup, transfer, repair, undo, or automatic cleanup. See the [Core and CLI Manual](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#portability-and-recovery).
 
 ## Troubleshooting
 
@@ -306,7 +306,7 @@ node --test packages/nmnm-ui/test/*.test.js
 npm run validate
 ```
 
-- `npm run validate` includes generated-output checks, the full repository suite, shipped-dependency audit, and standalone package checks; npm registry access is required. It never regenerates bundles or refreshes Codex. Use `npm test` for the suite alone; see the [logger guide](../../docs/LOGGER.md) for explicit maintenance commands.
+- `npm run validate` includes generated-output checks, the full repository suite, shipped-dependency audit, and standalone package checks; npm registry access is required. It never regenerates bundles or refreshes Codex. Use `npm test` for the suite alone; see the [logger guide](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md) for explicit maintenance commands.
 
 - Disposable-store tests cover read-only enforcement, lifecycle operations, provenance, stale edits, duplicate IDs across stores, pagination, schema rejection, split Unicode requests, HTTP boundaries, launcher flags, and shutdown.
 - Logging tests cover schema conformance, mutation/error outcomes, duplicate suppression, opt-in/config refresh, quiet reads, payload exclusion, file permissions, and sink failure isolation.
@@ -341,11 +341,11 @@ bash scripts/run-ui-browser-checks.sh
 | `public/` | Browser workbench, styles, local fonts, and logos. |
 | `test/` | Node tests and Python browser checks, including the blocking rendered CI job. |
 
-- [Root README](../../README.md): product overview and package index.
-- [Architecture](../../docs/ARCHITECTURE.md): ownership and storage boundaries.
-- [Memory handling](../../docs/SEQUENCE_MEMORY_HANDLING.md#nmnm-ui): implemented UI-to-core flow.
-- [Core and CLI Manual](../../docs/CORE_CLI_MANUAL.md): canonical contract, transfer, verification, and recovery.
-- [Changelog](../../CHANGELOG.md): repository release history.
+- [Root README](https://github.com/linellazatin/nanomneme/blob/main/README.md): product overview and package index.
+- [Architecture](https://github.com/linellazatin/nanomneme/blob/main/docs/ARCHITECTURE.md): ownership and storage boundaries.
+- [Memory handling](https://github.com/linellazatin/nanomneme/blob/main/docs/SEQUENCE_MEMORY_HANDLING.md#nmnm-ui): implemented UI-to-core flow.
+- [Core and CLI Manual](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md): canonical contract, transfer, verification, and recovery.
+- [Changelog](https://github.com/linellazatin/nanomneme/blob/main/CHANGELOG.md): repository release history.
 - Inter license: `public/assets/FONT-LICENSE.txt`; fonts/logo styling follow the Nanomneme website's Openlines design language.
 
 Native Pi compaction checkpoints remain ordinary project notes in `project-summary`. Generic UI edits can invalidate their brief eligibility; use CLI summary update with the same native format to restore canonical content. The workbench does not create compaction checkpoints or approve capture.

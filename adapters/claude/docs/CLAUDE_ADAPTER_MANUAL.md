@@ -6,7 +6,7 @@
 
 The plugin lives at `adapters/claude` inside the nanomneme monorepo. Claude Code installs plugins through a **marketplace** (`.claude-plugin/marketplace.json`), which this repo ships at its root; the plugin manifest (`adapters/claude/.claude-plugin/plugin.json`) alone only supports local dev loading. On enable, Claude reads the bundled `.mcp.json`, `hooks/hooks.json`, `skills/memory-guide/SKILL.md`, and `commands/memory.md`.
 
-**Prerequisites:** Claude Code 2.1.196 or later and Node.js 22.13+ (built-in `node:sqlite` with FTS5). Upgrade Claude Code before installing or updating the plugin. Hosts before 2.1.76 can reject the whole hook file because they do not recognize `PostCompact`, even when capture is off. Claude Code 2.1.195 loads the hooks but does not send the `prompt_id` needed to match compaction events. The plugin runs Node subprocesses with full local-system access; opt-in PostCompact capture can write project summaries.
+**Prerequisites:** Claude Code 2.1.196 or later and Node.js 22.13+ with FTS5 in built-in `node:sqlite` (excluding Node 23, whose official builds lack FTS5). Upgrade Claude Code before installing or updating the plugin. Hosts before 2.1.76 can reject the whole hook file because they do not recognize `PostCompact`, even when capture is off. Claude Code 2.1.195 loads the hooks but does not send the `prompt_id` needed to match compaction events. The plugin runs Node subprocesses with full local-system access; opt-in PostCompact capture can write project summaries.
 
 ### Option A: Install from the marketplace (recommended)
 
@@ -184,15 +184,15 @@ Runtime code and tests are authoritative when this manual disagrees with behavio
 
 ## Shared opt-in diagnostics
 
-Diagnostics default off. Enable shared `logging.enabled` in `~/.local/share/nanomneme/config.jsonc`. User-level adapter settings can override it. Raw error messages are not redacted. See the [Logger manual](../../../docs/LOGGER.md#configuration-and-record-contract) for configuration, record fields, permissions, and privacy boundaries.
+Diagnostics default off. Enable shared `logging.enabled` in `~/.local/share/nanomneme/config.jsonc`. User-level adapter settings can override it. Raw error messages are not redacted. See the [Logger manual](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md#configuration-and-record-contract) for configuration, record fields, permissions, and privacy boundaries.
 
 Claude uses its existing user settings resolver (`CLAUDE_PLUGIN_DATA` when supplied, otherwise `~/.claude/nmnm.jsonc`). Explicit MCP 4Rs and management mutations are observed; context hooks and read-only management are unlogged. Restart the MCP process to refresh cached settings. Correlation is null.
 
-`src/logslines.js` supplies the adapter-specific logging binding. The [Logger manual](../../../docs/LOGGER.md#source-and-artifact-map) owns the shared source, generated-artifact, and package-check reference.
+`src/logslines.js` supplies the adapter-specific logging binding. The [Logger manual](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md#source-and-artifact-map) owns the shared source, generated-artifact, and package-check reference.
 
 ## Project startup briefs
 
-A summary is a persisted project work account supplied explicitly or captured by a supported adapter during compaction. A brief is an on-demand deterministic historical view of eligible summaries; it is not another memory record and uses no separate model or transcript access. Save the [JSON example](../../../docs/examples/project-summary.json) using `nmnm summary add --file summary.json --json`, then inspect `nmnm brief`. Configure the existing user or project `nmnm.jsonc`:
+A summary is a persisted project work account supplied explicitly or captured by a supported adapter during compaction. A brief is an on-demand deterministic historical view of eligible summaries; it is not another memory record and uses no separate model or transcript access. Save the [JSON example](https://github.com/linellazatin/nanomneme/blob/main/docs/examples/project-summary.json) using `nmnm summary add --file summary.json --json`, then inspect `nmnm brief`. Configure the existing user or project `nmnm.jsonc`:
 
 ```json
 {
@@ -206,7 +206,7 @@ Claude delivers briefs through SessionStart and the existing enabled UserPromptS
 
 The adapter budgets ordinary guidance and memory previews first, including pins where supported. The brief uses up to 1000 UTF-16 code units of spare space after separators. It can repeat a summary already shown as an ordinary preview. The core emits full primary content or a complete UUID, date, status and title pointer with recall guidance. If neither fits, or the brief read fails, ordinary context remains available.
 
-Use the existing `recall_memory` tool with the returned project UUID for full detail; existing tool output limits still apply. `nmnm summary update <id> --file summary.json` corrects an active supported summary. Existing removal, explicit restoration, expiry and transfer operations apply. Brief reads are read-only and unlogged and never create a missing store. See the [core/CLI contract](../../../docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs) for fields, limits, historical scope and concurrent-update behavior.
+Use the existing `recall_memory` tool with the returned project UUID for full detail; existing tool output limits still apply. `nmnm summary update <id> --file summary.json` corrects an active supported summary. Existing removal, explicit restoration, expiry and transfer operations apply. Brief reads are read-only and unlogged and never create a missing store. See the [core/CLI contract](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#project-work-summaries-and-briefs) for fields, limits, historical scope and concurrent-update behavior.
 
 Credential-free native delivery check: set `NMNM_CLAUDE_NATIVE` to the installed Claude executable and run `node --test adapters/claude/test/native-brief.test.js` from the repository root. It loads the shipped plugin with `--plugin-dir` in a temporary home and uses a local synthetic SSE provider; it verifies enabled/disabled prompt delivery without personal plugin registration or real-model acceptance.
 

@@ -66,9 +66,18 @@ test('package checks exclude the shared release fixture from every distribution'
 });
 
 test('thin consumer packages require their binding, with core supplied as a dependency', () => {
-  for (const kind of ['cli', 'pi', 'opencode']) {
+  for (const kind of ['cli', 'pi']) {
     assert.doesNotThrow(() => assertLoggingContents(kind, ['src/logslines.js']));
     assert.throws(() => assertLoggingContents(kind, []), /src\/logslines.js/);
+  }
+});
+
+test('OpenCode package requires the host-provided API entry points and Node bridge only', () => {
+  const files = ['src/logslines.js', 'index.js', 'tui.js', 'src/server-v2.js', 'src/tui-v2.js', 'src/bridge.js'];
+  assert.doesNotThrow(() => assertLoggingContents('opencode', files));
+  for (const path of files) assert.throws(() => assertLoggingContents('opencode', files.filter(file => file !== path)), /missing/);
+  for (const path of ['src/server-v1.js', 'src/tui-v1.js']) {
+    assert.throws(() => assertLoggingContents('opencode', [...files, path]), /legacy V1/);
   }
 });
 

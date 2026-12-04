@@ -1,6 +1,6 @@
 {
   "name": "@openlines/nmnm-cli",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Local-first SQLite memory command-line interface for nanomneme",
   "type": "module",
   "bin": {
@@ -13,11 +13,11 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@openlines/nmnm-core": "^0.4.0",
-    "@openlines/nmnm-ui": "^0.1.4"
+    "@openlines/nmnm-core": "^0.4.1",
+    "@openlines/nmnm-ui": "^0.1.5"
   },
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.19.0 <23 || >=24"
   },
   "license": "MIT",
   "publishConfig": {

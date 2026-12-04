@@ -1,6 +1,6 @@
 {
   "name": "nanomneme",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "private": true,
   "type": "module",
   "keywords": [
@@ -18,7 +18,7 @@
     "adapter"
   ],
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.19.0 <23 || >=24"
   },
   "workspaces": [
     "packages/*",
@@ -41,16 +41,10 @@
     "mcp:pack": "node adapters/mcp/scripts/pack.js"
   },
   "overrides": {
-    "cross-spawn": "7.1.2",
-    "@opencode-ai/plugin": {
-      "zod": "4.6.7",
-      "effect": {
-        "toml": "5.0.1"
-      }
-    }
+    "cross-spawn": "7.1.2"
   },
   "devDependencies": {
-    "@earendil-works/pi-coding-agent": ">=0.87.0",
+    "@earendil-works/pi-coding-agent": ">=1.0.0",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
     "axe-core": "4.14.0",

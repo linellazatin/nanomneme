@@ -17,7 +17,7 @@ const decode = response => JSON.parse(response.content[0].text);
 
 test('MCP adapter runtime floor matches repository development requirements', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
-  assert.equal(pkg.engines.node, '>=22.19.0');
+  assert.equal(pkg.engines.node, '>=22.19.0 <23 || >=24');
 });
 
 test('real stdio discovers bounded tools and performs 4Rs after schema rejection', { timeout: 15000 }, async t => {

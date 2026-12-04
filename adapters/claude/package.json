@@ -1,6 +1,6 @@
 {
   "name": "@openlines/nmnm-claude",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "dependencies": {
@@ -9,7 +9,7 @@
     "zod": "^4.6.7"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.13.0 <23 || >=24"
   },
   "license": "MIT"
 }

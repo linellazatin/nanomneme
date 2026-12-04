@@ -1,6 +1,6 @@
 {
   "name": "@openlines/nmnm-opencode",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "OpenCode adapter for nanomneme local SQLite memory",
   "type": "module",
   "keywords": [
@@ -36,12 +36,11 @@
     "nmnm-opencode": "./bin/memory.js"
   },
   "dependencies": {
-    "@opencode-ai/plugin": ">=1.18.15",
     "jsonc-parser": "3.3.1",
-    "@openlines/nmnm-core": "^0.4.0"
+    "@openlines/nmnm-core": "^0.4.1"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.13.0 <23 || >=24"
   },
   "license": "MIT",
   "publishConfig": {

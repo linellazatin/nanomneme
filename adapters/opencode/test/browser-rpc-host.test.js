@@ -39,13 +39,20 @@ test('native V2 host routes selected adapter RPC to server stores with authentic
       return (await api.rpc.register({ id: 'nmnm-test-observer', events: {}, methods: {
         probe: { input: {}, output: {} }
       } }, { async probe(input, context) {
+        if (input.action === 'version') return api.app.version;
         if (input.action === 'create') return api.session.create({ location: { directory: input.directory }, title: 'Disposable adapter test', ...(input.parentID ? { parentID: input.parentID } : {}), ...(input.model ? { model: input.model } : {}) });
         if (input.action === 'move') { await api.session.move({ sessionID: input.sessionID, directory: input.directory }); await api.session.wait({ sessionID: input.sessionID }); return api.session.get({ sessionID: input.sessionID }); }
         if (input.action === 'prompt') { await api.session.prompt({ sessionID: input.sessionID, text: input.text }); await api.session.wait({ sessionID: input.sessionID }); return api.session.context({ sessionID: input.sessionID }); }
         if (input.action === 'compact') { await api.session.compact({ sessionID: input.sessionID }); await api.session.wait({ sessionID: input.sessionID }); return api.session.context({ sessionID: input.sessionID }); }
         if (input.action === 'requests') return requests.filter(request => request.sessionID === input.sessionID);
         if (input.action === 'executions') return executions.filter(event => event.sessionID === input.sessionID);
-        const tools = await api.tool.list();
+        let tools;
+        if (typeof api.tool.list === 'function') tools = await api.tool.list();
+        else {
+          // The floor exposes registered tools through the transform editor.
+          const registration = await api.tool.transform(editor => { tools = editor.list(); });
+          try { await api.tool.reload(); } finally { await registration.dispose(); }
+        }
         if (input.action === 'list') return tools.map(tool => tool.id);
         const tool = tools.find(tool => tool.id === input.name);
         return tool.execute(input.params, { sessionID: input.sessionID, signal: context.signal, progress: async () => {} });
@@ -128,8 +135,15 @@ test('native V2 host routes selected adapter RPC to server stores with authentic
   assert.equal(nativeToolMemory.metadata.source, 'opencode');
   assert.equal((await execute('recall_memory', { id: nativeToolMemory.id })).content, 'Native V2 tool fact');
   assert.equal((await execute('retrieve_memory', {})).total, 1);
+  const patched = await execute('retain_memory', { id: nativeToolMemory.id, content: 'Native V2 patched\0fact 東京' });
+  assert.equal(patched.id, nativeToolMemory.id);
+  assert.equal(patched.metadata.source, 'opencode');
   await execute('remove_memory', { id: nativeToolMemory.id });
   assert.equal(await execute('recall_memory', { id: nativeToolMemory.id }), null);
+  const restored = await execute('retain_memory', { id: nativeToolMemory.id });
+  assert.equal(restored.content, patched.content);
+  assert.equal(restored.removed_at, null);
+  await execute('remove_memory', { id: nativeToolMemory.id });
   const seed = runBridge({ op: 'tool', name: 'retain_memory', params: { content: 'native checkout RPC fact' }, ctx });
   assert.equal(seed.ok, true);
   const memory = JSON.parse(seed.text);
@@ -155,9 +169,12 @@ test('native V2 host routes selected adapter RPC to server stores with authentic
   assert.match((await call('mutate', { ...target, mutation: 'pin' })).error, /not found/);
   assert.equal(existsSync(join(terminal, '.nanomneme')), false);
   assert.equal(existsSync(join(home, '.local/share/nanomneme/memory.db')), false);
-  const child = await probe({ action: 'create', directory: other, parentID: session.id });
-  assert.equal(child.parentID, session.id);
-  assert.equal(JSON.parse((await probe({ name: 'retrieve_memory', params: {}, sessionID: child.id })).content).total, 0);
+  // 2.0.0 can create sessions at distinct locations, but its create API has no parentID.
+  const parentSupported = await probe({ action: 'version' }) !== '2.0.0';
+  const parentOf = parent => parentSupported ? { parentID: parent.id } : {};
+  const peer = await probe({ action: 'create', directory: other, ...parentOf(session) });
+  assert.equal(peer.parentID ?? undefined, parentOf(session).parentID);
+  assert.equal(JSON.parse((await probe({ name: 'retrieve_memory', params: {}, sessionID: peer.id })).content).total, 0);
   const moved = await probe({ action: 'move', sessionID: session.id, directory: empty });
   assert.equal(moved.location.directory, empty);
   const movedMemory = await execute('retain_memory', { content: 'Moved session fact' });
@@ -165,10 +182,10 @@ test('native V2 host routes selected adapter RPC to server stores with authentic
   assert.equal((await call('browse', { store: 'project' }, other)).total, 0);
   const parents = await Promise.all([other, empty].map(directory => probe({ action: 'create', directory })));
   const concurrent = await Promise.all([0, 0, 1, 1].map(index =>
-    probe({ action: 'create', directory: parents[index].location.directory, parentID: parents[index].id })));
+    probe({ action: 'create', directory: parents[index].location.directory, ...parentOf(parents[index]) })));
   for (const [index, agent] of concurrent.entries()) {
     const parent = parents[Math.floor(index / 2)];
-    assert.equal(agent.parentID, parent.id);
+    assert.equal(agent.parentID ?? undefined, parentOf(parent).parentID);
     assert.equal(agent.location.directory, parent.location.directory);
   }
   const agentTool = async (agent, name, params) =>
@@ -217,11 +234,11 @@ test('native V2 host routes selected adapter RPC to server stores with authentic
       assert.equal(runBridge({ op: 'tool', name: 'retain_memory', params: { content: `The concurrent beacon is ${beacons[index]}.` }, ctx: { ...ctx, cwd: directory } }).ok, true);
     }
     const agents = await Promise.all(directories.map((directory, index) =>
-      probe({ action: 'create', directory, parentID: parents[index].id, model: { providerID: 'amazon-bedrock', id: liveModel } })));
+      probe({ action: 'create', directory, ...parentOf(parents[index]), model: { providerID: 'amazon-bedrock', id: liveModel } })));
     const replies = await Promise.all(agents.map(agent =>
       probe({ action: 'prompt', sessionID: agent.id, text: 'Read only the current Nanomneme system memory index. Reply with the concurrent beacon exactly. Do not use tools.' })));
     for (const [index, agent] of agents.entries()) {
-      assert.equal(agent.parentID, parents[index].id);
+      assert.equal(agent.parentID ?? undefined, parentOf(parents[index]).parentID);
       assert.equal(agent.location.directory, directories[index]);
       assert.match(assistantText(replies[index]), new RegExp(beacons[index]));
       const context = JSON.stringify((await probe({ action: 'requests', sessionID: agent.id }, directories[index])).at(-1).system);

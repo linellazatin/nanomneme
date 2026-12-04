@@ -201,6 +201,10 @@ export function assertLoggingContents(kind, files) {
     : ['src/logslines.js'];
   for (const path of required) assert(files.includes(path), `missing ${path}`);
   if (kind === 'ui') assert(!files.includes('src/ui-logger.js') && !files.includes('build/ui-logger.js'), 'UI package includes build-only logger source');
+  if (kind === 'opencode') {
+    for (const path of ['index.js', 'tui.js', 'src/server-v2.js', 'src/tui-v2.js', 'src/bridge.js']) assert(files.includes(path), `missing ${path}`);
+    assert(!files.some(path => /^src\/(?:server|tui)-v1\.js$/.test(path)), 'OpenCode package includes legacy V1 entry points');
+  }
   if (kind === 'codex') {
     assert(files.some(path => path.includes('node_modules/jsonc-parser/') && path.endsWith('package.json')), 'missing bundled jsonc-parser');
     for (const path of ['mcp/launch.js', 'mcp/server.js', 'hooks/context.js', 'src/config.js', 'src/context.js', 'src/hooks.js', 'node_modules/@modelcontextprotocol/server/package.json', 'node_modules/@modelcontextprotocol/core/package.json', 'node_modules/zod/package.json']) assert(files.includes(path), `missing ${path}`);
@@ -322,12 +326,16 @@ export function checkLoggingPackages({ prepareCodex = false } = {}) {
       import assert from 'node:assert/strict';
       import { spawn, execFileSync } from 'node:child_process';
       import { once } from 'node:events';
-      import { realpathSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+      import { existsSync, realpathSync, mkdirSync, writeFileSync, readFileSync, symlinkSync } from 'node:fs';
       import { join } from 'node:path';
       import { getUILogger } from './node_modules/@openlines/nmnm-ui/src/logslines.js';
       import { launchWorkbench } from '@openlines/nmnm-ui';
+      import { open as openCore } from '@openlines/nmnm-core';
       import { createMemoryLogger } from '@openlines/nmnm-core/logging';
       import { getPiLogger } from './node_modules/@openlines/nmnm-pi/src/logslines.js';
+      import { registerPiTools } from './node_modules/@openlines/nmnm-pi/src/tools.js';
+      import { Type } from 'typebox';
+      import { Check } from 'typebox/value';
       import { getMemoryLogger as claude } from './node_modules/@openlines/nmnm-claude/src/logslines.js';
       import { getMemoryLogger as opencode } from './node_modules/@openlines/nmnm-opencode/src/logslines.js';
       for (const logger of [createMemoryLogger(), getPiLogger(), claude(), opencode()]) assert.equal(logger.run({operation:'retain'}, () => 7), 7);
@@ -349,17 +357,79 @@ export function checkLoggingPackages({ prepareCodex = false } = {}) {
         assert.throws(() => logger.run({operation:'remove'}, () => {throw failure}), error => error === failure);
         assert.deepEqual(logRecords(component).map(record => [record.operation, record.status]), [['retain','ok'], ['remove','failed']]);
       }
+      const nulStore = openCore(join(home, 'nul-core.db'));
+      try {
+        const content = 'Packed' + String.fromCharCode(0) + 'suffix';
+        const memory = nulStore.retain({content});
+        assert.equal(memory.content, content);
+        assert.equal(nulStore.retain({id:memory.id,importance:0.8}).content, content);
+        assert.equal(nulStore.recall({id:memory.id}).content, content);
+        assert.equal(nulStore.retrieve({query:'suffix'}).items[0].content, content);
+        assert.equal(nulStore.verify().ok, true);
+      } finally { nulStore.close(); }
+      const piProject = join(home, 'pi-tools-project'); mkdirSync(piProject);
+      const piTools = new Map();
+      registerPiTools({registerTool: tool => piTools.set(tool.name, tool)}, Type, {logger:{run: (_context, execute) => execute({setStatus(){}})}});
+      const piCall = async (name, args) => {
+        const tool = piTools.get(name);
+        const result = await tool.execute('packed-pi-call', args, undefined, undefined, {cwd:piProject,isProjectTrusted:()=>true});
+        assert.deepEqual(result.structuredContent, JSON.parse(result.content[0].text));
+        assert.equal(Check(tool.outputSchema, result.structuredContent), true);
+        assert.ok(Buffer.byteLength(JSON.stringify(result.structuredContent)) <= 51200);
+        assert.equal(tool.annotations.openWorldHint, false);
+        assert.equal(tool.annotations.destructiveHint, name === 'retain_memory' || name === 'remove_memory');
+        return result.structuredContent;
+      };
+      const piMemory = await piCall('retain_memory', {content:'Packed structured Pi memory'});
+      assert.equal((await piCall('recall_memory', {id:piMemory.id})).content, piMemory.content);
+      const piPage = await piCall('retrieve_memory', {});
+      assert.equal(piPage.total, 1);
+      assert.equal(Object.hasOwn(piPage.items[0], 'score'), false);
+      const piSearch = await piCall('retrieve_memory', {query:'structured'});
+      assert.equal(piSearch.total, 1);
+      assert.ok(piSearch.items[0].score < 0);
+      assert.equal((await piCall('remove_memory', {id:piMemory.id})).mode, 'soft');
+      assert.equal(await piCall('recall_memory', {id:piMemory.id}), null);
+      const piLarge = await piCall('retain_memory', {content:'界'.repeat(20000)});
+      assert.equal(piLarge.truncated, true);
+      assert.equal((await piCall('recall_memory', {id:piLarge.memory.id})).truncated, true);
+      assert.equal((await piCall('retrieve_memory', {})).truncated, true);
+      const {runBridge: runOpenCodeBridge} = await import('./node_modules/@openlines/nmnm-opencode/src/bridge-client.js');
+      const openCodeProject = join(home, 'opencode-tools-project'); mkdirSync(openCodeProject);
+      const openCodeContent = '界'.repeat(420000);
+      const openCodeResult = runOpenCodeBridge({op:'tool',name:'retain_memory',params:{content:openCodeContent},ctx:{cwd:openCodeProject,home,platform:process.platform}});
+      assert.equal(openCodeResult.ok, true, openCodeResult.error);
+      assert.ok(Buffer.byteLength(openCodeResult.text, 'utf8') <= 51200);
+      const openCodeSummary = JSON.parse(openCodeResult.text);
+      assert.equal(openCodeSummary.truncated, true);
+      const openCodeStore = openCore(join(openCodeProject, '.nanomneme/memory.db'), {readOnly:true});
+      try {
+        const stored = openCodeStore.export();
+        assert.equal(stored.length, 1);
+        assert.equal(stored[0].id, openCodeSummary.memory.id);
+        assert.equal(stored[0].content, openCodeContent);
+      } finally { openCodeStore.close(); }
+      assert.deepEqual(logRecords('nmnm-opencode').map(record => [record.operation, record.status]), [['retain','ok'], ['remove','failed'], ['retain','ok']]);
       const uiLogger = getUILogger();
       assert.equal(uiLogger.run('retain', () => 7), 7);
       uiLogger.error(new Error('Packaged UI error'));
       const records = () => readFileSync(join(settings, 'logs/nmnm-ui.jsonl'), 'utf8').trim().split('\\n').map(JSON.parse);
       assert.deepEqual(records().map(record => record.event), ['memory.retained', 'ui.error']);
       const cli = realpathSync('node_modules/.bin/nmnm');
+      if (process.platform !== 'win32') {
+        const missingTarget = join(home, 'dangling-target.db');
+        const alias = join(home, 'dangling-alias.db');
+        symlinkSync(missingTarget, alias);
+        assert.throws(() => { const store = openCore(alias); store.close(); });
+        assert.equal(existsSync(missingTarget), false);
+        assert.throws(() => execFileSync(process.execPath, [cli, 'retain', 'Must not persist', '--db', alias, '--scope', 'project'], {stdio:'pipe'}));
+        assert.equal(existsSync(missingTarget), false);
+      }
       for (const flag of ['--version', '-v']) assert.equal(execFileSync(process.execPath, [cli, flag], {encoding:'utf8'}), ${JSON.stringify(['cli', 'core', 'ui'].map(name => `${name} ${packages.find(pkg => pkg.name === '@openlines/nmnm-' + name).version}\n`).join(''))});
       assert.match(execFileSync(process.execPath, [cli, 'ui', '--help'], {encoding:'utf8'}), /Usage: nmnm ui/);
       execFileSync(process.execPath, [cli, 'retain', 'Packaged private memory', '--db', join(home, 'cli.db'), '--scope', 'project'], {encoding:'utf8'});
       assert.throws(() => execFileSync(process.execPath, [cli, 'retain'], {stdio:'pipe'}));
-      assert.deepEqual(logRecords('nmnm-cli').map(record => [record.operation, record.status]), [['retain','ok'], ['retain','failed']]);
+      assert.deepEqual(logRecords('nmnm-cli').map(record => [record.operation, record.status]), [...(process.platform === 'win32' ? [] : [['retain','failed']]), ['retain','ok'], ['retain','failed']]);
       assert.equal(JSON.stringify(logRecords('nmnm-cli')).includes('Packaged private memory'), false);
       const project = join(home, 'summary-project'); mkdirSync(project);
       const summary = ${JSON.stringify(JSON.parse(readFileSync(join(root, 'packages/nmnm-core/test/fixtures/project-summary.json'), 'utf8')).base_payload)};
@@ -401,7 +471,7 @@ export function checkLoggingPackages({ prepareCodex = false } = {}) {
     // Exercise the actual packed OpenCode capture modules, including native lifecycle routing
     // when the caller supplies disposable host selectors. Tests stay outside published files.
     const installedOpenCode = join(consumer, 'node_modules/@openlines/nmnm-opencode');
-    const captureTests = ['compaction.test.js', 'native-compaction.test.js'];
+    const captureTests = ['compaction.test.js', 'native-compaction.test.js', 'native-brief.test.js', 'browser-rpc-host.test.js'];
     mkdirSync(join(installedOpenCode, 'test'));
     for (const name of captureTests) cpSync(join(root, 'adapters/opencode/test', name), join(installedOpenCode, 'test', name));
     execFileSync(process.execPath, ['--test', ...captureTests.map(name => join(installedOpenCode, 'test', name))], {

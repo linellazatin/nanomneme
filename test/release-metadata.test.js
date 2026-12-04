@@ -21,9 +21,9 @@ test('release metadata aligns the standalone adapter and existing components', (
   const codex = json(new URL('../adapters/codex/package.json', import.meta.url));
   const opencode = json(new URL('../adapters/opencode/package.json', import.meta.url));
   const mcp = json(new URL('../adapters/mcp/package.json', import.meta.url));
-  assert.equal(root.version, '0.12.0');
+  assert.equal(root.version, '0.12.1');
   assert.equal(mcp.name, '@openlines/nmnm-mcp');
-  assert.equal(mcp.version, '0.1.0');
+  assert.equal(mcp.version, '0.1.1');
   assert.equal(mcp.private, true);
   assert.equal(lock.packages['node_modules/@openlines/nmnm-mcp'].resolved, 'adapters/mcp');
   assert.deepEqual(lock.packages['adapters/mcp'].devDependencies, mcp.devDependencies);
@@ -32,23 +32,23 @@ test('release metadata aligns the standalone adapter and existing components', (
   assert.equal(lock.version, root.version);
   assert.equal(lock.packages['adapters/codex'].name, '@openlines/nmnm-codex');
   assert.equal(lock.packages['node_modules/@openlines/nmnm-codex'].resolved, 'adapters/codex');
-  assert.equal(core.version, '0.4.0');
+  assert.equal(core.version, '0.4.1');
   assert.equal(core.exports['./logging'], './src/logslines.js');
   assert(core.files.includes('src/logslines.js'));
   assert(!core.files.includes('src/logging.js'));
-  assert.equal(cli.version, '0.5.0');
+  assert.equal(cli.version, '0.5.1');
   assert.equal(ui.name, '@openlines/nmnm-ui');
-  assert.equal(ui.version, '0.1.4');
+  assert.equal(ui.version, '0.1.5');
   assert.notEqual(ui.private, true);
   assert(semver.satisfies(ui.version, cli.dependencies['@openlines/nmnm-ui']));
-  assert(semver.subset(cli.dependencies['@openlines/nmnm-ui'], '^0.1.4'));
+  assert(semver.subset(cli.dependencies['@openlines/nmnm-ui'], '^0.1.5'));
   assert.equal(cli.engines.node, ui.engines.node);
   assert.equal(ui.exports, './src/launcher.js');
   assert.equal(ui.engines.node, root.engines.node);
   assert.equal(lock.packages['node_modules/@openlines/nmnm-ui'].resolved, 'packages/nmnm-ui');
-  assert.equal(pi.version, '0.5.0');
+  assert.equal(pi.version, '0.5.1');
   assert.equal(claude.name, '@openlines/nmnm-claude');
-  assert.equal(claude.version, '0.3.1');
+  assert.equal(claude.version, '0.3.2');
   const claudeLock = json(new URL('../adapters/claude/package-lock.json', import.meta.url));
   assert.equal(claudeLock.version, claude.version);
   assert.equal(claudeLock.packages[''].version, claude.version);
@@ -56,8 +56,8 @@ test('release metadata aligns the standalone adapter and existing components', (
   assert.equal(lock.packages['adapters/claude'].dependencies['@modelcontextprotocol/sdk'], claude.dependencies['@modelcontextprotocol/sdk']);
   const [sdkMajor, sdkMinor] = lock.packages['node_modules/@modelcontextprotocol/sdk'].version.split('.').map(Number);
   assert.ok(sdkMajor > 1 || (sdkMajor === 1 && sdkMinor >= 32), 'MCP SDK must include the current advisory fixes');
-  assert.equal(codex.version, '0.4.0');
-  assert.equal(opencode.version, '0.4.0');
+  assert.equal(codex.version, '0.4.1');
+  assert.equal(opencode.version, '0.4.1');
   for (const [path, pkg] of [['', root], ['packages/nmnm-core', core], ['packages/nmnm-cli', cli], ['packages/nmnm-ui', ui],
     ['adapters/pi', pi], ['adapters/claude', claude], ['adapters/codex', codex], ['adapters/opencode', opencode], ['adapters/mcp', mcp]]) {
     assert.equal(lock.packages[path].version, pkg.version, `${path || 'root'} lockfile version`);
@@ -68,7 +68,7 @@ test('release metadata aligns the standalone adapter and existing components', (
     const range = pkg.dependencies['@openlines/nmnm-core'];
     assert(range.startsWith('^'), `${pkg.name} must allow compatible core patches`);
     assert(semver.satisfies(core.version, range), `${pkg.name} must accept checkout core`);
-    assert(semver.subset(range, '^0.4.0'), `${pkg.name} must require summary-capable core and exclude the next minor`);
+    assert(semver.subset(range, '^0.4.1'), `${pkg.name} must require patched core creation and exclude the next minor`);
   }
   for (const path of ['packages/nmnm-cli', 'packages/nmnm-ui', 'adapters/pi', 'adapters/codex', 'adapters/opencode']) {
     assert.equal(lock.packages[path].dependencies['@openlines/nmnm-core'], json(new URL(`../${path}/package.json`, import.meta.url)).dependencies['@openlines/nmnm-core'], `${path} lockfile core range`);
@@ -76,22 +76,39 @@ test('release metadata aligns the standalone adapter and existing components', (
   assert.equal(claude.dependencies['@openlines/nmnm-core'], undefined);
   assert.equal(lock.packages['adapters/claude'].dependencies['@openlines/nmnm-core'], undefined);
   assert.equal(json(new URL('../adapters/claude/.claude-plugin/plugin.json', import.meta.url)).version, claude.version);
-  assert.equal(root.engines.node, '>=22.19.0');
-  assert.equal(pi.engines.node, '>=22.19.0');
-  assert.equal(root.devDependencies['@earendil-works/pi-coding-agent'], '>=0.87.0');
-  // Development host policy is ~1.6.0; npm ci still uses an exact lockfile resolution.
+  assert.equal(root.engines.node, '>=22.19.0 <23 || >=24');
+  assert.equal(pi.engines.node, root.engines.node);
+  assert.equal(root.devDependencies['@earendil-works/pi-coding-agent'], '>=1.0.0');
+  // Development host policy is ~1.8.0; npm ci still uses an exact lockfile resolution.
   assert.match(lock.packages['node_modules/@earendil-works/pi-coding-agent'].version,
-    /^1\.6\.(0|[1-9]\d*)(?:\+[0-9A-Za-z.-]+)?$/, 'Pi test host must satisfy ~1.6.0');
+    /^1\.8\.(0|[1-9]\d*)(?:\+[0-9A-Za-z.-]+)?$/, 'Pi test host must satisfy ~1.8.0');
   assert.deepEqual(pi.peerDependencies, {
-    '@earendil-works/pi-tui': '*',
+    '@earendil-works/pi-coding-agent': '>=1.0.0',
+    '@earendil-works/pi-tui': '>=1.0.0',
     typebox: '*',
   });
+  assert.deepEqual(pi.peerDependenciesMeta, { '@earendil-works/pi-coding-agent': { optional: true } });
+  assert.deepEqual(lock.packages['adapters/pi'].peerDependencies, pi.peerDependencies);
+  assert.deepEqual(lock.packages['adapters/pi'].peerDependenciesMeta, pi.peerDependenciesMeta);
   assert.equal(root.devDependencies['@openlines/logslines'], undefined);
   assert.equal(lock.packages['../logslines'], undefined);
   assert.equal(root.devDependencies.esbuild, '0.28.2');
   assert.equal(pi.dependencies['@openlines/logslines'], undefined);
   assert.equal(pi.dependencies['@openlines/nmnm-logger'], undefined);
   assert.equal(lock.packages['packages/logger'], undefined);
+});
+
+test('all component engines exclude Node 23 while preserving their existing floors', () => {
+  for (const path of ['', 'packages/nmnm-core', 'packages/nmnm-cli', 'packages/nmnm-ui', 'adapters/pi', 'adapters/claude', 'adapters/codex', 'adapters/opencode', 'adapters/mcp']) {
+    const pkg = json(new URL(`../${path ? `${path}/` : ''}package.json`, import.meta.url));
+    const floor = ['packages/nmnm-core', 'adapters/claude', 'adapters/opencode'].includes(path) ? '22.13.0' : '22.19.0';
+    assert.equal(pkg.engines.node, `>=${floor} <23 || >=24`, `${path || 'root'} engine range`);
+    for (const version of [floor, '22.23.2', '24.0.0', '25.0.0', '26.0.0']) assert.ok(semver.satisfies(version, pkg.engines.node), `${pkg.name} accepts ${version}`);
+    for (const version of ['22.12.0', '23.0.0', '23.11.1']) assert.ok(!semver.satisfies(version, pkg.engines.node), `${pkg.name} rejects ${version}`);
+  }
+  const claude = json(new URL('../adapters/claude/package.json', import.meta.url));
+  const lock = json(new URL('../adapters/claude/package-lock.json', import.meta.url));
+  assert.deepEqual(lock.packages[''].engines, claude.engines);
 });
 
 test('Codex direct adapter remains private and is not released to npm', () => {
@@ -107,14 +124,14 @@ test('Codex direct adapter remains private and is not released to npm', () => {
   assert.doesNotMatch(readme, /npmjs\.com\/package\/%40openlines%2Fnmnm-codex/);
 });
 
-test('OpenCode declares its tested host floor while the lock retains a compatible resolved version', () => {
+test('OpenCode V2 consumes the host-provided API without the legacy V1 dependency', () => {
+  const root = json(new URL('../package.json', import.meta.url));
   const opencode = json(new URL('../adapters/opencode/package.json', import.meta.url));
   const lock = json(new URL('../package-lock.json', import.meta.url));
-  const dependency = opencode.dependencies['@opencode-ai/plugin'];
-  assert.equal(dependency, '>=1.18.15');
-  assert.equal(lock.packages['adapters/opencode'].dependencies['@opencode-ai/plugin'], dependency);
-  const [major, minor, patch] = lock.packages['node_modules/@opencode-ai/plugin'].version.split('.').map(Number);
-  assert.ok(major > 1 || (major === 1 && (minor > 18 || (minor === 18 && patch >= 15))));
+  assert.equal(opencode.dependencies['@opencode-ai/plugin'], undefined);
+  assert.equal(root.overrides['@opencode-ai/plugin'], undefined);
+  assert.equal(lock.packages['node_modules/@opencode-ai/plugin'], undefined);
+  assert.deepEqual(Object.keys(opencode.exports), ['.', './server', './tui']);
 });
 
 test('validation is shared by branch CI and release without publishing permissions', () => {
@@ -171,14 +188,34 @@ test('shared validation gates CI and release on Pi compatibility alongside locke
   const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
   assert.match(ci, /pi-compatibility:/);
   assert.match(ci, /fail-fast: false/);
-  for (const host of ['0.87.0', '~0.87.0', '~0.99.0', '~1.2.0', '~1.5.0', '~1.6.0']) assert.ok(ci.includes(`'${host}'`));
+  for (const host of ['1.0.0', '~1.0.0', '~1.2.0', '~1.5.0', '~1.6.0', '~1.7.0', '~1.8.0']) assert.ok(ci.includes(`'${host}'`));
+  for (const host of ['0.87.0', '~0.87.0', '~0.99.0']) assert.ok(!ci.includes(`'${host}'`));
   assert.match(ci, /node scripts\/check-pi-compatibility\.js/);
-  assert.match(ci, /NMNM_PI_REQUIRE_THREADING_TESTS: \$\{\{ \(matrix\.host == '~1\.5\.0' \|\| matrix\.host == '~1\.6\.0'\) && '1' \|\| '0' \}\}/);
+  assert.match(ci, /NMNM_PI_REQUIRE_THREADING_TESTS: \$\{\{ \(matrix\.host == '~1\.5\.0' \|\| matrix\.host == '~1\.6\.0' \|\| matrix\.host == '~1\.7\.0' \|\| matrix\.host == '~1\.8\.0'\) && '1' \|\| '0' \}\}/);
+  assert.match(ci, /NMNM_PI_REQUIRE_NATIVE_TESTS: \$\{\{ \(matrix\.host == '1\.0\.0' \|\| matrix\.host == '~1\.8\.0'\) && '1' \|\| '0' \}\}/);
   const compatibility = readFileSync(new URL('../scripts/check-pi-compatibility.js', import.meta.url), 'utf8');
   assert.match(compatibility, /NMNM_PI_REQUIRE_THREADING_TESTS/);
   assert.match(compatibility, /host-threading\.test\.js/);
+  assert.match(compatibility, /NMNM_PI_REQUIRE_NATIVE_TESTS/);
+  assert.match(compatibility, /native-compaction\.test\.js/);
   assert.match(compatibility, /# skipped 0/);
   assert.doesNotMatch(release, /check-pi-compatibility|pi-compatibility:/);
+});
+
+test('shared validation gates CI and release on Node compatibility through the latest stable major', () => {
+  const ci = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
+  const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
+  assert.match(ci, /node-compatibility:/);
+  assert.match(ci, /fail-fast: false/);
+  const workflow = ci.split('\n  node-compatibility:')[1].split('\n  ui:')[0];
+  assert.doesNotMatch(workflow, /continue-on-error/);
+  for (const version of ['22.19.0', '24', '25', '26']) assert.ok(workflow.includes(`'${version}'`));
+  for (const version of ['20.19.0', '21', '23', '27']) assert.ok(!workflow.includes(`'${version}'`));
+  assert.match(ci, /node scripts\/check-node-compatibility\.js/);
+  const runner = readFileSync(new URL('../scripts/check-node-compatibility.js', import.meta.url), 'utf8');
+  assert.match(runner, /process\.versions\.node/);
+  assert.match(runner, /\['test'\]/);
+  assert.doesNotMatch(release, /check-node-compatibility|node-compatibility:/);
 });
 
 test('CI and release require credential-free native and rendered OpenCode compatibility', () => {
@@ -186,9 +223,9 @@ test('CI and release require credential-free native and rendered OpenCode compat
   const workflow = validation.match(/\n  opencode-compatibility:\n([\s\S]*?)(?=\n  validate:)/)?.[1];
   assert.ok(workflow);
   assert.match(workflow, /fail-fast: false/);
-  for (const host of ['1.19.0', '2.0.29', '2.3.0']) assert.ok(workflow.includes(`version: '${host}'`));
-  assert.match(workflow, /package: opencode-ai/);
-  assert.match(workflow, /package: '@opencode\/cli'/);
+  for (const host of ['2.0.0', '2.0.29', '2.3.0', '2.4.4']) assert.ok(workflow.includes(`'${host}'`));
+  assert.doesNotMatch(workflow, /1\.19\.0|opencode-ai|generation:/);
+  assert.match(workflow, /"@opencode\/cli@\$HOST_VERSION"/);
   assert.match(workflow, /node-version: 22/);
   assert.match(workflow, /pexpect==4\.9\.0 pyte==0\.8\.2/);
   assert.match(workflow, /node scripts\/check-opencode-compatibility\.js/);

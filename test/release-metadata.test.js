@@ -76,8 +76,8 @@ test('release metadata aligns the standalone adapter and existing components', (
   assert.equal(claude.dependencies['@openlines/nmnm-core'], undefined);
   assert.equal(lock.packages['adapters/claude'].dependencies['@openlines/nmnm-core'], undefined);
   assert.equal(json(new URL('../adapters/claude/.claude-plugin/plugin.json', import.meta.url)).version, claude.version);
-  assert.equal(root.engines.node, '>=22.19.0');
-  assert.equal(pi.engines.node, '>=22.19.0');
+  assert.equal(root.engines.node, '>=22.19.0 <23 || >=24');
+  assert.equal(pi.engines.node, root.engines.node);
   assert.equal(root.devDependencies['@earendil-works/pi-coding-agent'], '>=1.0.0');
   // Development host policy is ~1.8.0; npm ci still uses an exact lockfile resolution.
   assert.match(lock.packages['node_modules/@earendil-works/pi-coding-agent'].version,
@@ -96,6 +96,19 @@ test('release metadata aligns the standalone adapter and existing components', (
   assert.equal(pi.dependencies['@openlines/logslines'], undefined);
   assert.equal(pi.dependencies['@openlines/nmnm-logger'], undefined);
   assert.equal(lock.packages['packages/logger'], undefined);
+});
+
+test('all component engines exclude Node 23 while preserving their existing floors', () => {
+  for (const path of ['', 'packages/nmnm-core', 'packages/nmnm-cli', 'packages/nmnm-ui', 'adapters/pi', 'adapters/claude', 'adapters/codex', 'adapters/opencode', 'adapters/mcp']) {
+    const pkg = json(new URL(`../${path ? `${path}/` : ''}package.json`, import.meta.url));
+    const floor = ['packages/nmnm-core', 'adapters/claude', 'adapters/opencode'].includes(path) ? '22.13.0' : '22.19.0';
+    assert.equal(pkg.engines.node, `>=${floor} <23 || >=24`, `${path || 'root'} engine range`);
+    for (const version of [floor, '22.23.2', '24.0.0', '25.0.0', '26.0.0']) assert.ok(semver.satisfies(version, pkg.engines.node), `${pkg.name} accepts ${version}`);
+    for (const version of ['22.12.0', '23.0.0', '23.11.1']) assert.ok(!semver.satisfies(version, pkg.engines.node), `${pkg.name} rejects ${version}`);
+  }
+  const claude = json(new URL('../adapters/claude/package.json', import.meta.url));
+  const lock = json(new URL('../adapters/claude/package-lock.json', import.meta.url));
+  assert.deepEqual(lock.packages[''].engines, claude.engines);
 });
 
 test('Codex direct adapter remains private and is not released to npm', () => {

@@ -16,7 +16,7 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.13.0 <23 || >=24"
   },
   "dependencies": {
     "jsonc-parser": "3.3.1"

@@ -40,7 +40,7 @@
     "@openlines/nmnm-core": "^0.4.1"
   },
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=22.13.0 <23 || >=24"
   },
   "license": "MIT",
   "publishConfig": {

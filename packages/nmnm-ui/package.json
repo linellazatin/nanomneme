@@ -18,7 +18,7 @@
     "LICENSE"
   ],
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=22.19.0 <23 || >=24"
   },
   "dependencies": {
     "@openlines/nmnm-core": "^0.4.1"

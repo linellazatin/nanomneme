@@ -48,6 +48,7 @@ for (const trigger of ['manual', 'auto']) test(`capture saves once after ${trigg
   assert.equal(existsSync(f.dbPath), false);
   const post = { trigger, compact_summary: answer(pre) };
   const result = f.call('PostCompact', post); assert.equal(result.status, 'saved');
+  assert.equal(readFileSync(join(f.cwd, '.nanomneme/.gitignore'), 'utf8'), '*\n');
   assert.equal(f.call('PostCompact', post).status, 'already_processed');
   const db = open(f.dbPath, { create: false });
   try {

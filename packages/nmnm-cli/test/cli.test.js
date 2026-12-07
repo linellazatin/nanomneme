@@ -654,6 +654,7 @@ test('CLI keeps project defaults and rejects ambiguous database flags', async ()
   assert.equal(project.status, 0, project.stderr);
   assert.equal(JSON.parse(project.stdout).scope, 'project');
   await access(join(directory, '.nanomneme', 'memory.db'));
+  await access(join(directory, '.nanomneme', '.gitignore'));
 
   const conflict = runIn(directory, 'retrieve', '--global', '--db', join(directory, 'other.db'));
   assert.notEqual(conflict.status, 0);

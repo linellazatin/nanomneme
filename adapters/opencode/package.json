@@ -1,6 +1,6 @@
 {
   "name": "@openlines/nmnm-opencode",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "OpenCode adapter for nanomneme local SQLite memory",
   "type": "module",
   "keywords": [
@@ -37,7 +37,7 @@
   },
   "dependencies": {
     "jsonc-parser": "3.3.1",
-    "@openlines/nmnm-core": "^0.4.1"
+    "@openlines/nmnm-core": "^0.4.2"
   },
   "engines": {
     "node": ">=22.13.0 <23 || >=24"

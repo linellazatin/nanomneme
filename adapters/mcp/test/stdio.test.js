@@ -235,6 +235,7 @@ test('an explicit project directory overrides cwd and invalid requests do not cr
   assert.equal(existsSync(join(other, '.nanomneme')), false);
   assert.equal(decode(await call(client, 'retain', { content: 'Explicit override' })).status, 'ok');
   assert.equal(existsSync(join(other, '.nanomneme/memory.db')), true);
+  assert.equal(readFileSync(join(other, '.nanomneme/.gitignore'), 'utf8'), '*\n');
   assert.equal(existsSync(join(f.project, '.nanomneme')), false);
 });
 

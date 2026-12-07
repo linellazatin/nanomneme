@@ -103,7 +103,7 @@ test('bridge first retains publish private complete project and global stores', 
       const directory = scope === 'project' ? join(project, '.nanomneme') : join(home, '.local/share/nanomneme');
       assert.equal(statSync(directory).mode & 0o777, 0o700);
       assert.equal(statSync(join(directory, 'memory.db')).mode & 0o777, 0o600);
-      assert.deepEqual(readdirSync(directory), ['memory.db']);
+      assert.deepEqual(readdirSync(directory).sort(), scope === 'project' ? ['.gitignore', 'memory.db'] : ['memory.db']);
       const record = JSON.parse(result.text);
       const recalled = runBridge({ op: 'tool', name: 'recall_memory', params: { id: record.id, store: scope }, ctx });
       assert.equal(recalled.ok, true);

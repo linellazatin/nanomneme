@@ -21,9 +21,9 @@ test('release metadata aligns the standalone adapter and existing components', (
   const codex = json(new URL('../adapters/codex/package.json', import.meta.url));
   const opencode = json(new URL('../adapters/opencode/package.json', import.meta.url));
   const mcp = json(new URL('../adapters/mcp/package.json', import.meta.url));
-  assert.equal(root.version, '0.12.1');
+  assert.equal(root.version, '0.12.2');
   assert.equal(mcp.name, '@openlines/nmnm-mcp');
-  assert.equal(mcp.version, '0.1.1');
+  assert.equal(mcp.version, '0.1.2');
   assert.equal(mcp.private, true);
   assert.equal(lock.packages['node_modules/@openlines/nmnm-mcp'].resolved, 'adapters/mcp');
   assert.deepEqual(lock.packages['adapters/mcp'].devDependencies, mcp.devDependencies);
@@ -32,23 +32,23 @@ test('release metadata aligns the standalone adapter and existing components', (
   assert.equal(lock.version, root.version);
   assert.equal(lock.packages['adapters/codex'].name, '@openlines/nmnm-codex');
   assert.equal(lock.packages['node_modules/@openlines/nmnm-codex'].resolved, 'adapters/codex');
-  assert.equal(core.version, '0.4.1');
+  assert.equal(core.version, '0.4.2');
   assert.equal(core.exports['./logging'], './src/logslines.js');
   assert(core.files.includes('src/logslines.js'));
   assert(!core.files.includes('src/logging.js'));
-  assert.equal(cli.version, '0.5.1');
+  assert.equal(cli.version, '0.5.2');
   assert.equal(ui.name, '@openlines/nmnm-ui');
-  assert.equal(ui.version, '0.1.5');
+  assert.equal(ui.version, '0.1.6');
   assert.notEqual(ui.private, true);
   assert(semver.satisfies(ui.version, cli.dependencies['@openlines/nmnm-ui']));
-  assert(semver.subset(cli.dependencies['@openlines/nmnm-ui'], '^0.1.5'));
+  assert(semver.subset(cli.dependencies['@openlines/nmnm-ui'], '^0.1.6'));
   assert.equal(cli.engines.node, ui.engines.node);
   assert.equal(ui.exports, './src/launcher.js');
   assert.equal(ui.engines.node, root.engines.node);
   assert.equal(lock.packages['node_modules/@openlines/nmnm-ui'].resolved, 'packages/nmnm-ui');
-  assert.equal(pi.version, '0.5.1');
+  assert.equal(pi.version, '0.5.2');
   assert.equal(claude.name, '@openlines/nmnm-claude');
-  assert.equal(claude.version, '0.3.2');
+  assert.equal(claude.version, '0.3.3');
   const claudeLock = json(new URL('../adapters/claude/package-lock.json', import.meta.url));
   assert.equal(claudeLock.version, claude.version);
   assert.equal(claudeLock.packages[''].version, claude.version);
@@ -56,8 +56,8 @@ test('release metadata aligns the standalone adapter and existing components', (
   assert.equal(lock.packages['adapters/claude'].dependencies['@modelcontextprotocol/sdk'], claude.dependencies['@modelcontextprotocol/sdk']);
   const [sdkMajor, sdkMinor] = lock.packages['node_modules/@modelcontextprotocol/sdk'].version.split('.').map(Number);
   assert.ok(sdkMajor > 1 || (sdkMajor === 1 && sdkMinor >= 32), 'MCP SDK must include the current advisory fixes');
-  assert.equal(codex.version, '0.4.1');
-  assert.equal(opencode.version, '0.4.1');
+  assert.equal(codex.version, '0.4.2');
+  assert.equal(opencode.version, '0.4.2');
   for (const [path, pkg] of [['', root], ['packages/nmnm-core', core], ['packages/nmnm-cli', cli], ['packages/nmnm-ui', ui],
     ['adapters/pi', pi], ['adapters/claude', claude], ['adapters/codex', codex], ['adapters/opencode', opencode], ['adapters/mcp', mcp]]) {
     assert.equal(lock.packages[path].version, pkg.version, `${path || 'root'} lockfile version`);
@@ -68,7 +68,7 @@ test('release metadata aligns the standalone adapter and existing components', (
     const range = pkg.dependencies['@openlines/nmnm-core'];
     assert(range.startsWith('^'), `${pkg.name} must allow compatible core patches`);
     assert(semver.satisfies(core.version, range), `${pkg.name} must accept checkout core`);
-    assert(semver.subset(range, '^0.4.1'), `${pkg.name} must require patched core creation and exclude the next minor`);
+    assert(semver.subset(range, '^0.4.2'), `${pkg.name} must require patched core creation and exclude the next minor`);
   }
   for (const path of ['packages/nmnm-cli', 'packages/nmnm-ui', 'adapters/pi', 'adapters/codex', 'adapters/opencode']) {
     assert.equal(lock.packages[path].dependencies['@openlines/nmnm-core'], json(new URL(`../${path}/package.json`, import.meta.url)).dependencies['@openlines/nmnm-core'], `${path} lockfile core range`);

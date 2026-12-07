@@ -262,7 +262,7 @@ test('Pi first retain creates private complete storage without initialization ar
     const retained = await execute(tools.get('retain_memory'), { content: 'Private Pi store' }, cwd);
     assert.equal(statSync(databasePath({ cwd })).mode & 0o777, 0o600);
     assert.equal(statSync(join(cwd, '.nanomneme')).mode & 0o777, 0o700);
-    assert.deepEqual(readdirSync(join(cwd, '.nanomneme')), ['memory.db']);
+    assert.deepEqual(readdirSync(join(cwd, '.nanomneme')).sort(), ['.gitignore', 'memory.db']);
     assert.equal((await execute(tools.get('recall_memory'), { id: retained.id }, cwd)).id, retained.id);
   } finally {
     rmSync(cwd, { recursive: true, force: true });

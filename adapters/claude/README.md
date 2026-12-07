@@ -1,5 +1,7 @@
 # nmnm-claude
 
+[![nmnm-claude version](https://img.shields.io/badge/claude-v0.3.3-orange?logo=claudecode)](https://github.com/linellazatin/nanomneme/tree/main/adapters/claude)
+
 Claude Code adapter for [nanomneme](https://github.com/linellazatin/nanomneme/blob/main/README.md): a plugin that gives Claude native, observable memory tools backed by the shared nanomneme SQLite store, plus bounded memory injection at session start. Memory is reusable across Claude, Pi, and other adapters; only the harness-facing surface differs.
 
 ## Features
@@ -35,6 +37,8 @@ Claude ships generated core and self-contained logging runtimes, including licen
 For a marketplace added from a local path, or direct development loading, Claude loads the plugin in place and does not install dependencies. Run `npm ci` at the monorepo root for external dependencies; the adapter still uses its checked-in generated core/logging runtimes. After changing their source inputs, regenerate and validate them as described in the manual. A root workspace install does not supply dependencies to a copied marketplace cache.
 
 The MCP server auto-enables; its tools appear as `mcp__plugin_nanomneme_memory__<tool>`. See the [Claude Adapter Manual](docs/CLAUDE_ADAPTER_MANUAL.md) for the full step-by-step guide, including local development loading.
+
+New project databases receive a `.nanomneme/.gitignore` when absent; existing databases and ignore files are unchanged. See [store and Git safety](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#select-a-store).
 
 ## Configuration
 

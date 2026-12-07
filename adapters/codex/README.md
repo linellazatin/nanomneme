@@ -1,4 +1,6 @@
-# Nanomneme for Codex
+# nmnm-codex
+
+[![nmnm-codex version](https://img.shields.io/badge/codex-v0.4.2-black?logo=gnometerminal)](https://github.com/linellazatin/nanomneme/tree/main/adapters/codex)
 
 `@openlines/nmnm-codex` supplies local memory through four native stdio MCP tools on macOS and Linux. It bundles the prepared checkout core and MCP runtime dependencies. Direct registration launches an absolute entrypoint from a stable installation and binds memory to the actual Codex session working directory.
 
@@ -47,6 +49,8 @@ env_vars = ["CODEX_HOME", "CODEX_THREAD_ID", "CODEX_SESSION_ID"]
 Leave `cwd` unset so Codex supplies the session directory. Start Codex normally from your project, or use `codex --cd /absolute/project`; no `NMNM_PROJECT_DIR` export is required. The launcher uses the actual process directory even if inherited `PWD` or `NMNM_PROJECT_DIR` is stale. Check `/mcp` for the four tools. Direct MCP registration does not install the optional memory skill. Preparation copies the complete production runtime dependency tree without registering a server or changing personal configuration.
 
 For full native configuration behavior, merge the three context hook handlers from the [installation guide](docs/CODEX_ADAPTER_MANUAL.md#install) into `$CODEX_HOME/hooks.json`, defaulting to `~/.codex/hooks.json`. They run the stable `adapters/codex/hooks/context.js` entrypoint for `SessionStart`, `UserPromptSubmit` and `SessionEnd`. Review/trust them through `/hooks`, then start a new session. MCP registration alone supplies the tools; the hooks deliver startup context, configured autoretention guidance and actual prompt cadence.
+
+New project databases receive a `.nanomneme/.gitignore` when absent; existing databases and ignore files are unchanged. See [store and Git safety](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#select-a-store).
 
 ### Native configuration
 

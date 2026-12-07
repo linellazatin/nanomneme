@@ -86,6 +86,8 @@ The retain response supplies `<memory-id>`. Removal is soft by default. A later 
 | `--db <path>` | Exact supplied path | Custom store for scripts, tests, or isolation. |
 | `retrieve --both` | Project, then global | Retrieval only; missing stores remain absent. |
 
+When creating a missing database whose path ends in `.nanomneme/memory.db`, core creates a sibling `.gitignore` containing `*` if none exists. Existing databases and existing ignore entries are never changed; custom paths with the same final components receive the same behavior.
+
 `--global` cannot be combined with `--db`. `--both` cannot be combined with either. Scope values are trimmed and validated before opening a database. For a custom `--db` retain, `scope` is an explicit record label; standard project and global retains derive the matching scope and reject mismatches, including padded values such as `--scope " global "` without `--global`.
 
 Ordinary single-store 4Rs open writable, create-capable stores, including recall, retrieve, and removal; a missing store may become an empty database even when no memory changes. Adapter reads generally leave missing stores absent. Use core read-only access for non-creating diagnostics; CLI `verify` and `export` also require existing stores.

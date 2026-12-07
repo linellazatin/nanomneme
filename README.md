@@ -6,6 +6,8 @@
 [![gh release](https://img.shields.io/github/v/release/linellazatin/nanomneme?label=release&logo=github&color=ffffe0)](https://github.com/linellazatin/nanomneme)
 [![license](https://img.shields.io/github/license/linellazatin/nanomneme)](./LICENSE)
 
+[![pi.dev package](https://img.shields.io/badge/pi.dev_packages-openlines-black?logo=pi)](https://pi.dev/packages?name=openlines)
+
 ### memory core
 [![nmnm-cli version](https://img.shields.io/npm/v/%40openlines%2Fnmnm-cli?label=cli&logo=npm&color=cb3837)](https://www.npmjs.com/package/@openlines/nmnm-cli)
 [![nmnm-cli downloads](https://img.shields.io/npm/dt/@openlines/nmnm-cli?label=cli&logo=npm&color=cb3837)](https://www.npmjs.com/package/@openlines/nmnm-cli)
@@ -18,9 +20,9 @@
 ### adapters
 [![nmnm-pi version](https://img.shields.io/npm/v/%40openlines%2Fnmnm-pi?label=pi&logo=pi&color=ffffe0)](https://www.npmjs.com/package/@openlines/nmnm-pi)
 [![nmnm-opencode version](https://img.shields.io/npm/v/%40openlines%2Fnmnm-opencode?label=opencode&logo=opencode&color=ffffff)](https://www.npmjs.com/package/@openlines/nmnm-opencode)
-[![nmnm-claude version](https://img.shields.io/badge/claude-v0.3.2-orange?logo=claudecode)](https://github.com/linellazatin/nanomneme/tree/main/adapters/claude)
-[![nmnm-codex version](https://img.shields.io/badge/codex-v0.4.1-black?logo=gnometerminal)](https://github.com/linellazatin/nanomneme/tree/main/adapters/codex)
-[![nmnm-mcp version](https://img.shields.io/badge/local_mcp-v0.1.1-white?logo=modelcontextprotocol)](https://github.com/linellazatin/nanomneme/tree/main/adapters/mcp)
+[![nmnm-claude version](https://img.shields.io/badge/claude-v0.3.3-orange?logo=claudecode)](https://github.com/linellazatin/nanomneme/tree/main/adapters/claude)
+[![nmnm-codex version](https://img.shields.io/badge/codex-v0.4.2-black?logo=gnometerminal)](https://github.com/linellazatin/nanomneme/tree/main/adapters/codex)
+[![nmnm-mcp version](https://img.shields.io/badge/local_mcp-v0.1.2-white?logo=modelcontextprotocol)](https://github.com/linellazatin/nanomneme/tree/main/adapters/mcp)
 
 <img src="docs/img/nanomneme-logo-dark-accent.svg" width="25%" alt="nmnm logo">
 
@@ -321,7 +323,7 @@ npm pack --dry-run --workspace @openlines/nmnm-core --workspace @openlines/nmnm-
 
 Logslines source is checked in under `external/logslines/`, selected by upstream Git tag rather than an npm dependency. Use `npm run logslines:update -- <reviewed-release-tag>` with the intended exact release tag to validate and update the snapshot, provenance, and reviewed pin in `shared/fixtures/logslines-release.json`, refresh stale core/UI/Claude runtimes, run the full suite, and validate standalone packages. GitHub/npm network access may be required. Later failures retain updated files for review and report affected paths. `external:check` still verifies a selected upstream release; focused `external:update` only replaces snapshot/provenance and leaves the fixture, bundles, and validation to the maintainer. Offline pin checks run through `npm test`; CI, installation, and package runtime do not fetch Logslines. See the [logger guide](docs/LOGGER.md).
 
-Run `npm test` before submitting changes. Do not commit `.nanomneme/`, personal global databases, or Pi settings and pin files containing local data. Use canonical JSONL for transfer and closed SQLite copies for exact backups. See the manuals for validation, recovery, and adapter-specific safety boundaries.
+Run `npm test` before submitting changes. New `.nanomneme/memory.db` stores get a sibling `.gitignore` containing `*` unless one already exists; existing stores are not changed. This ignores settings and pins too, but does not untrack files or prevent force-adds. Check your Git rules and do not commit `.nanomneme/`, personal global databases, or Pi settings and pin files containing local data. Use canonical JSONL for transfer and closed SQLite copies for exact backups. See the manuals for validation, recovery, and adapter-specific safety boundaries.
 
 ### Noted for future work
 

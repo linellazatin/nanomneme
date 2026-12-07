@@ -83,6 +83,8 @@ This Pi adapter includes tool-boundary tests for Unicode search and malformed-te
 
 See the [Pi Adapter Manual](docs/PI_ADAPTER_MANUAL.md) for npm, Git, and local installation, tools, JSONC settings, pins, list and removal controls, native-read behavior, reinjection, and transient index lifecycle.
 
+New project databases receive a `.nanomneme/.gitignore` when absent; existing databases and ignore files are unchanged. See [store and Git safety](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#select-a-store).
+
 `src/logslines.js` binds this adapter to core’s shared logging runtime; it does not contain a separate observer or generated bundle. See the [Logger manual](https://github.com/linellazatin/nanomneme/blob/main/docs/LOGGER.md#source-and-artifact-map) for file roles and build rules.
 
 ## Project startup briefs
@@ -90,6 +92,5 @@ See the [Pi Adapter Manual](docs/PI_ADAPTER_MANUAL.md) for npm, Git, and local i
 Set `brief.enabled` to true in the existing user/project `nmnm.jsonc` to include a deterministic project handoff through existing context delivery. Default is off; project false overrides user enablement. Use explicit summaries saved with `nmnm summary add --file summary.json` or eligible compaction autosummaries already saved in the project, then preview `nmnm brief`. No transcript ingestion, global brief store or separate model is involved. The brief uses space left by ordinary context. See [configuration, timing and limits](docs/PI_ADAPTER_MANUAL.md#project-startup-briefs).
 
 To remove a brief source, use `nmnm summary remove <id> --json` with its project summary UUID. Briefs have no separate stored ID; the next configured refresh/reinjection or new session renders the remaining eligible summaries, or no brief when none remain. Already-injected context is unchanged.
-
 
 Opt-in `summary.autocapture.enabled` automatically saves eligible completed native compaction text, including headless operation, independently of ordinary autoretention rules. Trusted project routing, current capture enablement and the normalized 8192-byte payload limit are required; invalid, oversized or ineligible captures save nothing. No extra model call is made. See [native checkpoints](docs/PI_ADAPTER_MANUAL.md#native-compaction-checkpoints).

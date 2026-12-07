@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { access, mkdtemp } from 'node:fs/promises';
-import { chmodSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, statSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -15,6 +16,77 @@ async function createStore(t) {
   t.after(() => store.close());
   return store;
 }
+
+test('new project database creates a sibling gitignore', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'nmnm-ignore-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const path = join(directory, '.nanomneme', 'memory.db');
+  open(path).close();
+  assert.equal(readFileSync(join(directory, '.nanomneme', '.gitignore'), 'utf8'), '*\n');
+});
+
+test('project ignore creation preserves existing directories, files and databases', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'nmnm-ignore-existing-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const dir = join(root, '.nanomneme');
+  mkdirSync(dir);
+  const path = join(dir, 'memory.db');
+  open(path).close();
+  assert.equal(readFileSync(join(dir, '.gitignore'), 'utf8'), '*\n');
+  unlinkSync(join(dir, '.gitignore'));
+  open(path).close();
+  assert.equal(existsSync(join(dir, '.gitignore')), false);
+  unlinkSync(path);
+  writeFileSync(join(dir, '.gitignore'), '!keep\n');
+  open(path).close();
+  assert.equal(readFileSync(join(dir, '.gitignore'), 'utf8'), '!keep\n');
+  unlinkSync(path);
+  unlinkSync(join(dir, '.gitignore'));
+  symlinkSync('absent', join(dir, '.gitignore'));
+  open(path).close();
+  assert.equal(readlinkSync(join(dir, '.gitignore')), 'absent');
+  assert.equal(existsSync(join(dir, 'absent')), false);
+});
+
+test('project ignore only accompanies new matching writable database creation', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'nmnm-ignore-paths-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const missing = join(root, 'missing', '.nanomneme', 'memory.db');
+  assert.throws(() => open(missing, { create: false }));
+  assert.throws(() => open(missing, { readOnly: true }));
+  assert.equal(existsSync(join(root, 'missing')), false);
+  for (const path of [join(root, 'other', 'memory.db'), join(root, '.nanomneme', 'other.db'), join(root, '.local', 'share', 'nanomneme', 'memory.db')]) {
+    open(path).close();
+  }
+  open(':memory:').close();
+  assert.equal(existsSync(join(root, 'other', '.gitignore')), false);
+  assert.equal(existsSync(join(root, '.nanomneme', '.gitignore')), false);
+  assert.equal(existsSync(join(root, '.local', 'share', 'nanomneme', '.gitignore')), false);
+});
+
+test('project ignore hides the store and sidecars from Git', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'nmnm-ignore-git-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  execFileSync('git', ['init', '-q', root]);
+  open(join(root, '.nanomneme', 'memory.db')).close();
+  for (const file of ['memory.db', 'memory.db-wal', 'memory.db-shm', 'memory.db-journal', '.gitignore', 'nmnm.jsonc']) {
+    const path = `.nanomneme/${file}`;
+    assert.equal(execFileSync('git', ['-C', root, 'check-ignore', '--no-index', path], { encoding: 'utf8' }).trim(), path);
+  }
+});
+
+test('failed project ignore creation prevents the database and can be retried', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, async t => {
+  const root = await mkdtemp(join(tmpdir(), 'nmnm-ignore-error-'));
+  const dir = join(root, '.nanomneme');
+  mkdirSync(dir);
+  t.after(() => { chmodSync(dir, 0o700); rmSync(root, { recursive: true, force: true }); });
+  chmodSync(dir, 0o500);
+  assert.throws(() => open(join(dir, 'memory.db')), { code: 'EACCES' });
+  assert.equal(existsSync(join(dir, 'memory.db')), false);
+  chmodSync(dir, 0o700);
+  open(join(dir, 'memory.db')).close();
+  assert.equal(readFileSync(join(dir, '.gitignore'), 'utf8'), '*\n');
+});
 
 test('core creates stores with long valid database filenames', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'nmnm-long-store-'));
@@ -191,7 +263,9 @@ test('canonical import rejects malformed Unicode atomically', async (t) => {
 });
 
 test('concurrent first-use writers all see a complete initialized store', { timeout: 15000 }, async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), 'nmnm-first-use-'));
+  const root = await mkdtemp(join(tmpdir(), 'nmnm-first-use-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const directory = join(root, '.nanomneme');
   const path = join(directory, 'memory.db');
   const gate = new SharedArrayBuffer(4);
   let ready = 0;
@@ -206,6 +280,7 @@ test('concurrent first-use writers all see a complete initialized store', { time
         if (Atomics.wait(new Int32Array(workerData.gate), 0, 0, 10000) === 'timed-out') throw new Error('Start gate timed out');
         try {
           const store = open(workerData.path);
+          if (require('node:fs').readFileSync(require('node:path').join(require('node:path').dirname(workerData.path), '.gitignore'), 'utf8') !== '*\\n') throw new Error('Incomplete ignore file');
           try { store.retain({ content: 'First-use writer ' + workerData.index }); }
           finally { store.close(); }
           parentPort.postMessage({ ok: true });
@@ -228,7 +303,7 @@ test('concurrent first-use writers all see a complete initialized store', { time
   const store = open(path, { readOnly: true });
   try { assert.equal(store.export().length, 12); assert.equal(store.verify().ok, true); }
   finally { store.close(); }
-  assert.deepEqual(readdirSync(directory), ['memory.db']);
+  assert.deepEqual(readdirSync(directory).sort(), ['.gitignore', 'memory.db']);
 });
 
 test('canonical import rejects null metadata without changing records', async (t) => {

@@ -40,15 +40,15 @@ else process.exit(1);
 
 test('Pi compatibility runner rejects obsolete or unsupported selectors before installing dependencies', t => {
   const host = fixture(t);
-  for (const args of [[], ['latest'], ['0.87.0'], ['~0.87.0'], ['~0.99.0'], ['~1.3.0'], ['1.0.0', 'extra']]) {
+  for (const args of [[], ['latest'], ['0.87.0'], ['~0.87.0'], ['~0.99.0'], ['~1.10.0'], ['1.0.0', 'extra']]) {
     const result = spawnSync(process.execPath, [join(host.root, 'scripts/check-pi-compatibility.js'), ...args], { encoding: 'utf8', env: host.env });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Usage: node scripts\/check-pi-compatibility\.js/);
   }
 });
 
-test('Pi compatibility runner accepts exact floor and reviewed patch lines', t => {
-  for (const range of ['1.0.0', '~1.0.0', '~1.2.0', '~1.5.0', '~1.6.0', '~1.7.0', '~1.8.0']) {
+test('Pi compatibility runner accepts reviewed exact and patch-line selectors', t => {
+  for (const range of ['1.0.0', '~1.0.0', '~1.1.0', '~1.2.0', '~1.3.0', '~1.4.0', '~1.5.0', '~1.6.0', '~1.7.0', '~1.8.0', '~1.9.0']) {
     const host = fixture(t, range.replace('~', ''));
     const result = host.run(range);
     assert.equal(result.status, 0, `${range}: ${result.stderr}`);

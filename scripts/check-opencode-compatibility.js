@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const [version, host, ...extra] = process.argv.slice(2);
-if (extra.length || !host || !isAbsolute(host) || !['2.0.0', '2.0.29', '2.3.0', '2.4.4'].includes(version)) {
+if (extra.length || !host || !isAbsolute(host) || !/^2\.[0-5]\.(?:0|[1-9]\d*)$/.test(version)) {
   throw new Error('Usage: node scripts/check-opencode-compatibility.js <reviewed-version> <absolute-native-host>');
 }
 // CI compatibility is deliberately credential-free, even in a configured local shell.

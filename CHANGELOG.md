@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.12.2 - Project store Git ignore safeguard
+## 0.12.2 - Project store Git ignore safeguard + CI updates
 
 | Component | Version |
 | --- | --- |

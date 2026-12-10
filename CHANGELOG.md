@@ -20,6 +20,10 @@
 - `nmnm-core` consumers require the updated patch
   - Note: [`nmnm-claude`](adapters/claude/docs/CLAUDE_ADAPTER_MANUAL.md#refresh-bundled-runtimes-and-external-dependencies) bundles regenerated core; prepare and restart [`nmnm-codex`](adapters/codex/docs/CODEX_ADAPTER_MANUAL.md#refresh-after-checkout-updates) installations and rebuild standalone [`nmnm-mcp`](adapters/mcp/README.md#install) archives to pick up the change
 
+### CI
+
+- Blocking CI checks the exact Pi and OpenCode minimum versions and the newest stable patch on every reviewed minor line through Pi 1.9 and OpenCode 2.5. The locked development host is unchanged.
+
 ## 0.12.1 - Pi integration and release-readiness fixes
 
 | Component | Version |

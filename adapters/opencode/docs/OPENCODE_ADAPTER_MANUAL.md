@@ -4,7 +4,7 @@
 
 ## Host compatibility
 
-The native matrix checks OpenCode 2.0.0, 2.0.29, 2.3.0, and 2.4.4. Each lane requires native tool/RPC routing, opt-in brief delivery, native compaction capture, adapter tests, and a rendered connected terminal. At 2.0.0 the browser defers keymap registration until the host mounts its provider. That host's session-create API has no parent ID, so floor routing checks use separate sessions; later lanes also exercise child sessions. The Node management CLI does not require a running host.
+The native matrix checks the exact OpenCode 2.0.0 floor and the newest stable patch on each minor line from `~2.0.0` through `~2.5.0`. CI resolves each selector once and verifies that the installed binary reports that exact version. Each lane requires native tool/RPC routing, opt-in brief delivery, native compaction capture, adapter tests, and a rendered connected terminal. At 2.0.0 the browser defers keymap registration until the host mounts its provider. That host's session-create API has no parent ID, so floor routing checks use separate sessions; later lanes also exercise child sessions. The Node management CLI does not require a running host.
 
 `index.js` delegates to `src/server-v2.js`. The adapter resolves each session's absolute directory; missing routing rejects tools and omits context. `tui.js` delegates to `src/tui-v2.js` for promise dialogs, host-owned keymap layers, and connected-client RPC. Requests check the original location. Disposal aborts requests and closes owned dialogs. Status, browse and detail retry only typed `rpc.unavailable` failures, up to 50 attempts 100 ms apart. Mutations and other failures never retry. The browser has no local fallback, retain, or purge.
 

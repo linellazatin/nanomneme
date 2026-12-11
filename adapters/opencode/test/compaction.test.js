@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -42,6 +42,7 @@ test('Node bridge capture is opt-in, policy-aware, bounded and project-only', t 
   assert.equal(existsSync(f.path), false);
   const result = f.call('capture_complete', { capture: prepared.capture, text: body(prepared.capture) });
   assert.equal(result.status, 'saved');
+  assert.equal(readFileSync(join(f.ctx.cwd, '.nanomneme/.gitignore'), 'utf8'), '*\n');
   const db = open(f.path, { create: false });
   try {
     assert.equal(db.recall({ id: result.id }).metadata.source, 'opencode');

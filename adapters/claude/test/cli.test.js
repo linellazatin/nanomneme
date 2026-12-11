@@ -155,7 +155,7 @@ test('search handles Unicode and structured queries and surfaces malformed-text 
 
     assert.throws(() => runCli({ argv: ['search', 'bad\ud800', 'project'], ...f.ctx }), /query must contain well-formed Unicode/);
     assert.match(runCli({ argv: ['search', '東京', 'project'], ...f.ctx }).text, new RegExp(memory.id));
-    assert.deepEqual(readdirSync(join(f.project, '.nanomneme')), ['memory.db']);
+    assert.deepEqual(readdirSync(join(f.project, '.nanomneme')).sort(), ['.gitignore', 'memory.db']);
   } finally {
     cleanup(f);
   }

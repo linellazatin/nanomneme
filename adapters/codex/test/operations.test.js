@@ -30,6 +30,7 @@ test('4Rs read without creation, search selected stores, and soft-remove only', 
   assert.deepEqual(decode(call('retrieve_memory', {})), { status: 'empty', store: 'project', total: 0, offset: 0, next_offset: null, pagination_limited: false, items: [] });
   assert.equal(existsSync(join(ctx.cwd, '.nanomneme')), false);
   const { id } = decode(call('retain_memory', { content: 'Unique SQLite choice', kind: 'decision', tags: ['db'], importance: 0.8 }));
+  assert.equal(existsSync(join(ctx.cwd, '.nanomneme/.gitignore')), true);
   assert.equal(decode(call('recall_memory', { id })).record.content, 'Unique SQLite choice');
   const found = decode(call('retrieve_memory', { query: 'SQLite', tags: ['db'], importance: { gte: 0.7 } }));
   assert.equal(found.total, 1); assert.equal(found.items[0].id, id);

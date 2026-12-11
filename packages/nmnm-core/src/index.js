@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { closeSync, existsSync, linkSync, mkdirSync, openSync, statSync, unlinkSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { closeSync, existsSync, linkSync, mkdirSync, openSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { validateSummary, renderSummary, renderBrief } from './project-summary.js';
 export { validateSummary, renderSummary, validateProjectSummary, renderProjectSummary, summaryCaptureInstructions, extractSummaryCapture } from './project-summary.js';
@@ -398,6 +398,15 @@ function importedRecord(value) {
 
 function createDatabase(path) {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  if (basename(path) === 'memory.db' && basename(dirname(path)) === '.nanomneme') {
+    const temporaryIgnore = join(dirname(path), `.nmnm-${randomUUID()}.tmp`);
+    const descriptor = openSync(temporaryIgnore, 'wx', 0o600);
+    try {
+      try { writeFileSync(descriptor, '*\n'); } finally { closeSync(descriptor); }
+      try { linkSync(temporaryIgnore, join(dirname(path), '.gitignore')); }
+      catch (error) { if (error.code !== 'EEXIST') throw error; }
+    } finally { unlinkSync(temporaryIgnore); }
+  }
   const temporary = join(dirname(path), `.nmnm-${randomUUID()}.tmp`);
   closeSync(openSync(temporary, 'wx', 0o600));
   try {

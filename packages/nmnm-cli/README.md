@@ -49,6 +49,8 @@ nmnm retain "Prefer concise operator documentation" --tags preference
 nmnm retrieve "operator documentation" --both
 ```
 
+New `.nanomneme/memory.db` stores receive a sibling `.gitignore` containing `*` unless one already exists. Existing databases and ignore files are not changed; tracked files remain tracked. See [store selection and Git safety](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#select-a-store).
+
 The CLI installs core and UI as regular dependencies. The manifest declares compatible ranges; the root lockfile records checkout resolutions. Publication is a separate maintainer action, so installing from the registry and running a checkout can yield different releases. The CLI defaults to `./.nanomneme/memory.db`. Use `--global` for the standard global database or `--db <path>` for a custom database; custom retains also require `--scope project|global`. Scope is trimmed and validated before opening a database; standard selectors reject scope mismatches. See the [Core and CLI Manual](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md) for commands and recovery workflows. `export --out <file>` replaces its destination atomically after the complete JSONL file is written. `verify` and `export` open their source databases read-only; `repair` remains writable.
 
 Ordinary 4Rs and `retrieve --both` open stores writable, so even retrieval can install or upgrade the optional performance index. `--both` leaves missing stores absent. `verify`/`export` do not install or upgrade it or require its presence. See [optional-index upgrades](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#optional-index-upgrades) for first-open costs and compatibility.

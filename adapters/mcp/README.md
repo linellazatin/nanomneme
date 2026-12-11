@@ -1,5 +1,7 @@
 # nmnm-mcp
 
+[![nmnm-mcp version](https://img.shields.io/badge/local_mcp-v0.1.2-white?logo=modelcontextprotocol)](https://github.com/linellazatin/nanomneme/tree/main/adapters/mcp)
+
 Standalone Nanomneme memory server for local stdio MCP clients. Requires Node.js 22.19.0 or newer (excluding Node 23, which lacks built-in FTS5) with built-in SQLite and FTS5. Project and global storage are supported on macOS and Linux.
 
 ## Install
@@ -32,6 +34,8 @@ The archive bundles checkout core, Logslines, and the locked production dependen
 Retention and removal advertise potentially destructive updates because patches can replace existing fields. Recall, retrieval, and context tools advertise read-only behavior. Client approval settings still control execution.
 
 `store` defaults to `project`. Use the original store when patching or removing. The databases are `<project>/.nanomneme/memory.db` and `~/.local/share/nanomneme/memory.db`. Reads, removals, and patches against missing targets leave absent databases absent. Recall and remove return `not_found` for missing targets.
+
+New project databases receive a `.nanomneme/.gitignore` when absent; existing databases and ignore files are unchanged. See [store and Git safety](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#select-a-store).
 
 ## Launch settings
 

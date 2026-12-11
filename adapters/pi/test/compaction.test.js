@@ -29,6 +29,7 @@ function setup(t, changes = {}) {
 test('Pi native capture saves automatically without UI and suppresses replay', async t => {
   const env = setup(t);
   assert.equal((await env.capture(env.event, env.ctx)).state, 'saved');
+  assert.equal(readFileSync(join(env.ctx.cwd, '.nanomneme/.gitignore'), 'utf8'), '*\n');
   assert.deepEqual(env.calls, []);
   assert.equal((await env.capture(env.event, env.ctx)).state, 'duplicate');
   assert.equal(env.calls.length, 0);

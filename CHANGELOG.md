@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.12.2 - Project store Git ignore safeguard + CI updates
+
+| Component | Version |
+| --- | --- |
+| Repository | 0.12.2 |
+| `@openlines/nmnm-core` | 0.4.2 |
+| `@openlines/nmnm-cli` | 0.5.2 |
+| `@openlines/nmnm-ui` | 0.1.6 |
+| `@openlines/nmnm-pi` | 0.5.2 |
+| `@openlines/nmnm-opencode` | 0.4.2 |
+| `@openlines/nmnm-claude` | 0.3.3 |
+| `@openlines/nmnm-codex` | 0.4.2 |
+| `@openlines/nmnm-mcp` | 0.1.2 |
+
+### Changed
+
+- Creating a missing `.nanomneme/memory.db` adds a sibling `.gitignore` containing `*` when absent; existing databases and ignore files are untouched.
+- `nmnm-core` consumers require the updated patch
+  - Note: [`nmnm-claude`](adapters/claude/docs/CLAUDE_ADAPTER_MANUAL.md#refresh-bundled-runtimes-and-external-dependencies) bundles regenerated core; prepare and restart [`nmnm-codex`](adapters/codex/docs/CODEX_ADAPTER_MANUAL.md#refresh-after-checkout-updates) installations and rebuild standalone [`nmnm-mcp`](adapters/mcp/README.md#install) archives to pick up the change
+
+### CI
+
+- Blocking CI checks the exact Pi and OpenCode minimum versions and the newest stable patch on every reviewed minor line through Pi 1.9 and OpenCode 2.5. The locked development host is unchanged.
+
 ## 0.12.1 - Pi integration and release-readiness fixes
 
 | Component | Version |

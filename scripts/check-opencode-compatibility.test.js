@@ -10,14 +10,17 @@ const script = fileURLToPath(new URL('./check-opencode-compatibility.js', import
 
 test('OpenCode compatibility rejects pre-floor, unreviewed, and mismatched native hosts', () => {
   for (const args of [[], ['1.19.0', process.execPath], ['latest', process.execPath],
+    ['2.6.0', process.execPath], ['2.5.2-beta.1', process.execPath], ['~2.5.0', process.execPath],
     ['2.0.0', 'relative'], ['2.3.0', process.execPath, 'extra']]) {
     const result = spawnSync(process.execPath, [script, ...args], { encoding: 'utf8' });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Usage:/);
   }
-  const result = spawnSync(process.execPath, [script, '2.0.0', process.execPath], { encoding: 'utf8' });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /Expected OpenCode 2.0.0/);
+  for (const version of ['2.0.0', '2.1.4', '2.5.12']) {
+    const result = spawnSync(process.execPath, [script, version, process.execPath], { encoding: 'utf8' });
+    assert.equal(result.status, 1);
+    assert.ok(result.stderr.includes(`Expected OpenCode ${version}`));
+  }
 });
 
 test('OpenCode floor gate requires RPC, native briefs, native capture and connected terminal checks', () => {

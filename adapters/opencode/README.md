@@ -47,6 +47,8 @@ Configure the server in `opencode.json(c)`:
 
 OpenCode automatically loads the package's `./tui` entry from the connected server's plugin list. For an explicit terminal-local registration, use global `${XDG_CONFIG_HOME:-~/.config}/opencode/cli.json` with `{"plugins":["@openlines/nmnm-opencode"]}`; do not put terminal preferences in server configuration. Press **ctrl+alt+m**. Local development must use the adapter directory, such as `{"plugins":["/absolute/path/to/nanomneme/adapters/opencode"]}`, not `index.js` or `tui.js`. A remote server must have the server plugin enabled; the terminal browser never substitutes local persistence.
 
+New project databases receive a `.nanomneme/.gitignore` when absent; existing databases and ignore files are unchanged. See [store and Git safety](https://github.com/linellazatin/nanomneme/blob/main/docs/CORE_CLI_MANUAL.md#select-a-store).
+
 ### Upgrade from OpenCode V1
 
 Upgrade the host first. Replace singular `plugin` entries and `tui.jsonc` registration with the `plugins` configuration above, and remove old file-based entries to avoid duplicate registration. Existing stores, settings and pins need no migration. If you must keep a V1 host, use a previously verified compatible adapter release from the [changelog](https://github.com/linellazatin/nanomneme/blob/main/CHANGELOG.md), match both registrations, and restart.

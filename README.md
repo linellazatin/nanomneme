@@ -30,6 +30,9 @@
 
 See [CHANGELOG](CHANGELOG.md) for release history, feature introductions, and breaking changes.
 >
+> ### v0.12.2: project store git ignore safeguard + CI updates
+> - new `memory.db` creation now adds `.gitignore` containing `*` alongside it in the dir; existing db dir will not be touched (`nmnm-core` update, so adapter and packages version updates are required)
+> - updated CI & validations to use per minor version lines (e.g. ~1.8.0) for easier compatibility checks
 > ### v0.12.1: nmnm-pi and nmnm-opencode upgrades, SQLite fixes
 > - **BREAKING:** upgrade older hosts to **Pi 1.0.0** or **OpenCode 2.0.0** or later before updating the adapters; switch OpenCode V1 registrations to `plugins` (see the [breaking changes](CHANGELOG.md#breaking)); no migration for stores, settings, or pins
 > - removed `JSON.parse` around Pi codemode memory calls, which now return bounded objects or `null`; direct tool JSON is unchanged

@@ -113,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        host: ['1.0.0', '~1.0.0', '~1.1.0', '~1.2.0', '~1.3.0', '~1.4.0', '~1.5.0', '~1.6.0', '~1.7.0', '~1.8.0', '~1.9.0']
+        host: ['1.0.0', '~1.0.0', '~1.1.0', '~1.2.0', '~1.3.0', '~1.4.0', '~1.5.0', '~1.6.0', '~1.7.0', '~1.8.0', '~1.9.0', '~1.10.0', '~1.11.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -124,8 +124,8 @@ jobs:
       - name: Install selected host and run adapter compatibility suite
         env:
           PI_HOST_RANGE: ${{ matrix.host }}
-          NMNM_PI_REQUIRE_THREADING_TESTS: ${{ (matrix.host == '~1.5.0' || matrix.host == '~1.6.0' || matrix.host == '~1.7.0' || matrix.host == '~1.8.0' || matrix.host == '~1.9.0') && '1' || '0' }}
-          NMNM_PI_REQUIRE_NATIVE_TESTS: ${{ (matrix.host == '1.0.0' || matrix.host == '~1.8.0' || matrix.host == '~1.9.0') && '1' || '0' }}
+          NMNM_PI_REQUIRE_THREADING_TESTS: ${{ (matrix.host == '~1.5.0' || matrix.host == '~1.6.0' || matrix.host == '~1.7.0' || matrix.host == '~1.8.0' || matrix.host == '~1.9.0' || matrix.host == '~1.10.0' || matrix.host == '~1.11.0') && '1' || '0' }}
+          NMNM_PI_REQUIRE_NATIVE_TESTS: ${{ (matrix.host == '1.0.0' || matrix.host == '~1.8.0' || matrix.host == '~1.9.0' || matrix.host == '~1.10.0' || matrix.host == '~1.11.0') && '1' || '0' }}
         run: node scripts/check-pi-compatibility.js "$PI_HOST_RANGE"
       - name: Ensure tracked dependency metadata is unchanged
         run: git diff --exit-code -- package.json package-lock.json adapters/pi/package.json

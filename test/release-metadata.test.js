@@ -189,11 +189,11 @@ test('shared validation gates CI and release on Pi compatibility alongside locke
   assert.match(ci, /pi-compatibility:/);
   assert.match(ci, /fail-fast: false/);
   const selectors = ci.match(/^        host: \[(.+)\]$/m)?.[1].match(/'[^']+'/g);
-  assert.deepEqual(selectors, ["'1.0.0'", ...Array.from({ length: 10 }, (_, minor) => `'~1.${minor}.0'`)]);
+  assert.deepEqual(selectors, ["'1.0.0'", ...Array.from({ length: 12 }, (_, minor) => `'~1.${minor}.0'`)]);
   for (const host of ['0.87.0', '~0.87.0', '~0.99.0']) assert.ok(!ci.includes(`'${host}'`));
   assert.match(ci, /node scripts\/check-pi-compatibility\.js/);
-  assert.match(ci, /NMNM_PI_REQUIRE_THREADING_TESTS: \$\{\{ \(matrix\.host == '~1\.5\.0' \|\| matrix\.host == '~1\.6\.0' \|\| matrix\.host == '~1\.7\.0' \|\| matrix\.host == '~1\.8\.0' \|\| matrix\.host == '~1\.9\.0'\) && '1' \|\| '0' \}\}/);
-  assert.match(ci, /NMNM_PI_REQUIRE_NATIVE_TESTS: \$\{\{ \(matrix\.host == '1\.0\.0' \|\| matrix\.host == '~1\.8\.0' \|\| matrix\.host == '~1\.9\.0'\) && '1' \|\| '0' \}\}/);
+  assert.match(ci, /NMNM_PI_REQUIRE_THREADING_TESTS: \$\{\{ \(matrix\.host == '~1\.5\.0' \|\| matrix\.host == '~1\.6\.0' \|\| matrix\.host == '~1\.7\.0' \|\| matrix\.host == '~1\.8\.0' \|\| matrix\.host == '~1\.9\.0' \|\| matrix\.host == '~1\.10\.0' \|\| matrix\.host == '~1\.11\.0'\) && '1' \|\| '0' \}\}/);
+  assert.match(ci, /NMNM_PI_REQUIRE_NATIVE_TESTS: \$\{\{ \(matrix\.host == '1\.0\.0' \|\| matrix\.host == '~1\.8\.0' \|\| matrix\.host == '~1\.9\.0' \|\| matrix\.host == '~1\.10\.0' \|\| matrix\.host == '~1\.11\.0'\) && '1' \|\| '0' \}\}/);
   const compatibility = readFileSync(new URL('../scripts/check-pi-compatibility.js', import.meta.url), 'utf8');
   assert.match(compatibility, /NMNM_PI_REQUIRE_THREADING_TESTS/);
   assert.match(compatibility, /host-threading\.test\.js/);

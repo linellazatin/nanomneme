@@ -48,11 +48,11 @@ test('release metadata aligns the standalone adapter and existing components', (
   assert.equal(lock.packages['node_modules/@openlines/nmnm-ui'].resolved, 'packages/nmnm-ui');
   assert.equal(pi.version, '0.5.2');
   assert.equal(claude.name, '@openlines/nmnm-claude');
-  assert.equal(claude.version, '0.3.3');
+  assert.equal(claude.version, '0.3.4');
   const claudeLock = json(new URL('../adapters/claude/package-lock.json', import.meta.url));
   assert.equal(claudeLock.version, claude.version);
   assert.equal(claudeLock.packages[''].version, claude.version);
-  assert.equal(claude.dependencies['@modelcontextprotocol/sdk'], '^1.32.2');
+  assert.equal(claude.dependencies['@modelcontextprotocol/sdk'], '^1.32.3');
   assert.equal(lock.packages['adapters/claude'].dependencies['@modelcontextprotocol/sdk'], claude.dependencies['@modelcontextprotocol/sdk']);
   const [sdkMajor, sdkMinor] = lock.packages['node_modules/@modelcontextprotocol/sdk'].version.split('.').map(Number);
   assert.ok(sdkMajor > 1 || (sdkMajor === 1 && sdkMinor >= 32), 'MCP SDK must include the current advisory fixes');

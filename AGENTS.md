@@ -77,7 +77,7 @@ UI and Claude logging bundle JSONC; core keeps it external. Diagnostics default 
 
 - Block CI/release on `npm audit --audit-level=high --omit=dev`; keep `npm audit --audit-level=high` informational. Recheck the lockfile and registry rather than relying on historical clean-audit claims.
 - Declare host-harness dependencies with a tested minimum compatible version rather than an exact pin.
-- OpenCode consumes the running host's plugin APIs. Do not reintroduce the legacy `@opencode-ai/plugin` dependency or its Zod/Effect TOML overrides. Keep the temporary root cross-spawn override until its upstream fix is verified. Root overrides do not protect independent installs or host caches.
+- OpenCode consumes the running host's plugin APIs. Do not reintroduce the legacy `@opencode-ai/plugin` dependency or its Zod/Effect TOML overrides. Keep temporary root cross-spawn and affected Pi host transitive overrides until the respective upstream pins are patched. Root overrides do not protect independent installs or host caches.
 - After an upstream dependency fix, remove applicable overrides and rerun frozen install, affected native-host checks, production audit, and standalone validation. Keep tested host floors; do not force audit downgrades. Root and Claude's independent lockfiles must each resolve patched external dependencies.
 
 Pack-output parsing accepts arrays and package-name-keyed objects, rejecting mismatched packages/versions and malformed or unsafe file lists.

@@ -1,6 +1,6 @@
 # nmnm-claude
 
-[![nmnm-claude version](https://img.shields.io/badge/claude-v0.3.3-orange?logo=claudecode)](https://github.com/linellazatin/nanomneme/tree/main/adapters/claude)
+[![nmnm-claude version](https://img.shields.io/badge/claude-v0.3.4-orange?logo=claudecode)](https://github.com/linellazatin/nanomneme/tree/main/adapters/claude)
 
 Claude Code adapter for [nanomneme](https://github.com/linellazatin/nanomneme/blob/main/README.md): a plugin that gives Claude native, observable memory tools backed by the shared nanomneme SQLite store, plus bounded memory injection at session start. Memory is reusable across Claude, Pi, and other adapters; only the harness-facing surface differs.
 

@@ -60,7 +60,7 @@ test('native Claude production hooks capture checkpoints without extra inference
     const plugin = fileURLToPath(new URL('../', import.meta.url));
     writeFileSync(settings, JSON.stringify({ hooks: Object.fromEntries(['PreCompact', 'PostCompact'].map(event => [event, [{ hooks: [{ type: 'command', command: `"${process.execPath}" "${hook}"` }, ...(scenario === 'cancelled' && event === 'PreCompact' ? [{ type: 'command', command: `"${process.execPath}" -e "process.exit(2)"` }] : [])] }]])) }));
     let autoWindow = false;
-    const env = { PATH: process.env.PATH, HOME: home, TMPDIR: temp, TERM: 'dumb', ANTHROPIC_API_KEY: 'synthetic-not-a-secret', ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.address().port}`, DISABLE_TELEMETRY: '1' };
+    const env = { PATH: process.env.PATH, HOME: home, TMPDIR: temp, TERM: 'dumb', ANTHROPIC_API_KEY: 'synthetic-not-a-secret', ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.address().port}`, DISABLE_TELEMETRY: '1', DISABLE_AUTOUPDATER: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' };
     async function run(extra, prompt) {
       const runEnv = automatic && autoWindow ? { ...env, CLAUDE_CODE_AUTO_COMPACT_WINDOW: '100000' } : env;
       const child = spawn(host, ['--print', '--model', 'local-fixture', '--output-format', 'json', '--plugin-dir', plugin, '--settings', settings, '--setting-sources', '', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--tools', '', ...extra, '--', prompt], { cwd, env: runEnv, stdio: ['ignore', 'pipe', 'pipe'] });

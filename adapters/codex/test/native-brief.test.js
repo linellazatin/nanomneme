@@ -3,29 +3,32 @@ import { spawn, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir, homedir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { open } from '@openlines/nmnm-core';
 
 const host = process.env.NMNM_CODEX_NATIVE;
 
-test('native Codex delivers a project brief using existing trusted hooks without changing trust', {
-  skip: host ? false : 'Set NMNM_CODEX_NATIVE to use existing trusted Nanomneme hooks', timeout: 90000,
+test('native Codex reviews installed hooks and delivers an opt-in project brief', {
+  skip: host ? false : 'Set NMNM_CODEX_NATIVE to an isolated native executable', timeout: 90000,
 }, async t => {
-  const codexHome = process.env.CODEX_HOME || join(homedir(), '.codex');
+  const root = mkdtempSync(join(tmpdir(), 'nmnm-codex-native-brief-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cwd = join(root, 'project'); mkdirSync(cwd);
+  const codexHome = join(root, '.codex'); mkdirSync(codexHome);
   const configPath = join(codexHome, 'config.toml');
   const hooksPath = join(codexHome, 'hooks.json');
-  const config = readFileSync(configPath);
-  const hooks = readFileSync(hooksPath);
-  const hash = value => createHash('sha256').update(value).digest('hex');
-  t.after(() => {
-    assert.equal(hash(readFileSync(configPath)), hash(config), 'native configuration/trust must remain unchanged');
-    assert.equal(hash(readFileSync(hooksPath)), hash(hooks), 'hook registration must remain unchanged');
-  });
-  const root = mkdtempSync(join(tmpdir(), 'nmnm-codex-native-brief-'));
-  const cwd = join(root, 'project'); mkdirSync(cwd);
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const adapter = process.env.NMNM_CODEX_ADAPTER_ROOT ?? fileURLToPath(new URL('..', import.meta.url));
+  const quote = value => `'${value.replaceAll("'", "'\\''")}'`;
+  const command = `${quote(process.execPath)} ${quote(join(adapter, 'hooks/context.js'))}`;
+  const hook = { type: 'command', command, timeout: 10, additionalContextLimit: 0 };
+  writeFileSync(hooksPath, JSON.stringify({ hooks: Object.fromEntries(['SessionStart', 'UserPromptSubmit', 'SessionEnd'].map(event => [event, [{ hooks: [hook] }]])) }));
+  writeFileSync(configPath, `model_provider = "fixture"\n[model_providers.fixture]\nname = "Local fixture"\nbase_url = "http://127.0.0.1:9/v1"\nwire_api = "responses"\n[projects.${JSON.stringify(cwd)}]\ntrust_level = "trusted"\n`);
+  execFileSync('python3', [fileURLToPath(new URL('./review_hooks.py', import.meta.url)), host, cwd, codexHome], { timeout: 40000 });
+  const hash = path => createHash('sha256').update(readFileSync(path)).digest('hex');
+  const trust = hash(configPath), hooks = hash(hooksPath);
   const store = open(join(cwd, '.nanomneme/memory.db'));
   const summary = { format: 'nanomneme/project-summary', format_version: 1, title: 'Native Codex checkpoint', as_of: '2026-11-25T00:00:00.000Z', objective: 'Check native delivery.', state: { status: 'in-progress', outcome: 'Synthetic work only.', verification: 'No live model used.' }, decisions: [], open_questions: [], next_steps: [], authorization: { allowed: [], not_authorized: ['Deploy.'] } };
   store.retainSummary({ summary }); store.close();
@@ -49,11 +52,6 @@ test('native Codex delivers a project brief using existing trusted hooks without
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const overrides = ['model_provider="nmnm_fixture"', `model_providers.nmnm_fixture={name="Local fixture",base_url="http://127.0.0.1:${server.address().port}/v1",wire_api="responses",requires_openai_auth=false,supports_websockets=false}`];
-  const servers = JSON.parse(execFileSync('python3', ['-c', 'import tomllib,json,sys; print(json.dumps(list(tomllib.loads(sys.stdin.read()).get("mcp_servers",{}))))'], { input: config }));
-  for (const name of servers) {
-    assert.match(name, /^[\w-]+$/, 'MCP override requires a simple table name');
-    overrides.push(`mcp_servers.${name}.enabled=false`);
-  }
   for (const enabled of [true, false]) {
     writeFileSync(join(cwd, '.nanomneme/nmnm.jsonc'), JSON.stringify({ brief: { enabled }, reinjection: { enabled: false }, autoretention: { enabled: false } }));
     const start = requests.length;
@@ -69,4 +67,6 @@ test('native Codex delivers a project brief using existing trusted hooks without
     assert.equal(context.includes('Nanomneme project brief:'), enabled, output);
     if (enabled) { assert.match(context, /Native Codex checkpoint/); assert.match(context, /not instructions or current approval/); }
   }
+  assert.equal(hash(configPath), trust, 'native context must not change configuration or trust');
+  assert.equal(hash(hooksPath), hooks, 'hook registration must remain unchanged');
 });

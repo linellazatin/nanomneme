@@ -203,6 +203,23 @@ test('shared validation gates CI and release on Pi compatibility alongside locke
   assert.doesNotMatch(release, /check-pi-compatibility|pi-compatibility:/);
 });
 
+test('shared validation blocks release on isolated native adapter and MCP delivery', () => {
+  const ci = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
+  const native = ci.split('\n  native-delivery:')[1].split('\n  hermes-delivery:')[0];
+  const hermes = ci.split('\n  hermes-delivery:')[1].split('\n  validate:')[0];
+  assert.doesNotMatch(native + hermes, /continue-on-error|secrets:/);
+  for (const key of ['CLAUDE_FLOOR', 'CLAUDE_NATIVE', 'CODEX_NATIVE', 'PI_NATIVE', 'OPENCODE_V2', 'MCP_TERMINAL_PYTHON']) {
+    assert.ok(native.includes(`export NMNM_${key}=`), key);
+  }
+  assert.match(native, /node scripts\/check-native-delivery\.js adapters/);
+  assert.match(hermes, /HERMES_REVISION: [0-9a-f]{40}\b/);
+  assert.match(hermes, /uv sync --locked --no-dev --extra mcp/);
+  assert.match(hermes, /node scripts\/check-native-delivery\.js hermes/);
+  const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
+  assert.match(release, /uses: \.\/\.github\/workflows\/validate\.yml/);
+  assert.match(release, /publish:\n    needs: validate/);
+});
+
 test('shared validation gates CI and release on Node compatibility through the latest stable major', () => {
   const ci = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
   const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');

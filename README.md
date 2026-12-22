@@ -20,7 +20,7 @@
 ### adapters
 [![nmnm-pi version](https://img.shields.io/npm/v/%40openlines%2Fnmnm-pi?label=pi&logo=pi&color=ffffe0)](https://www.npmjs.com/package/@openlines/nmnm-pi)
 [![nmnm-opencode version](https://img.shields.io/npm/v/%40openlines%2Fnmnm-opencode?label=opencode&logo=opencode&color=ffffff)](https://www.npmjs.com/package/@openlines/nmnm-opencode)
-[![nmnm-claude version](https://img.shields.io/badge/claude-v0.3.3-orange?logo=claudecode)](https://github.com/linellazatin/nanomneme/tree/main/adapters/claude)
+[![nmnm-claude version](https://img.shields.io/badge/claude-v0.3.4-orange?logo=claudecode)](https://github.com/linellazatin/nanomneme/tree/main/adapters/claude)
 [![nmnm-codex version](https://img.shields.io/badge/codex-v0.4.2-black?logo=gnometerminal)](https://github.com/linellazatin/nanomneme/tree/main/adapters/codex)
 [![nmnm-mcp version](https://img.shields.io/badge/local_mcp-v0.1.2-white?logo=modelcontextprotocol)](https://github.com/linellazatin/nanomneme/tree/main/adapters/mcp)
 
@@ -30,6 +30,10 @@
 
 See [CHANGELOG](CHANGELOG.md) for release history, feature introductions, and breaking changes.
 >
+> ### v0.12.3: Pi compatibility and native delivery CI
+> - added blocking Pi compatibility lanes with threading and native compaction checks; the adapter runtime and locked development host are unchanged
+> - added native delivery checks for packed adapters and standalone MCP clients, and refreshed Claude plugin dependencies
+> - CI checks reviewed Pi and OpenCode minor lines separately; see the [Pi compatibility boundaries](adapters/pi/docs/PI_ADAPTER_MANUAL.md#boundaries) for coverage and limits
 > ### v0.12.2: project store git ignore safeguard + CI updates
 > - new `memory.db` creation now adds `.gitignore` containing `*` alongside it in the dir; existing db dir will not be touched (`nmnm-core` update, so adapter and packages version updates are required)
 > - updated CI & validations to use per minor version lines (e.g. ~1.8.0) for easier compatibility checks

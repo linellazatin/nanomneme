@@ -21,7 +21,7 @@ test('release metadata aligns the standalone adapter and existing components', (
   const codex = json(new URL('../adapters/codex/package.json', import.meta.url));
   const opencode = json(new URL('../adapters/opencode/package.json', import.meta.url));
   const mcp = json(new URL('../adapters/mcp/package.json', import.meta.url));
-  assert.equal(root.version, '0.12.2');
+  assert.equal(root.version, '0.12.3');
   assert.equal(mcp.name, '@openlines/nmnm-mcp');
   assert.equal(mcp.version, '0.1.2');
   assert.equal(mcp.private, true);
@@ -46,7 +46,7 @@ test('release metadata aligns the standalone adapter and existing components', (
   assert.equal(ui.exports, './src/launcher.js');
   assert.equal(ui.engines.node, root.engines.node);
   assert.equal(lock.packages['node_modules/@openlines/nmnm-ui'].resolved, 'packages/nmnm-ui');
-  assert.equal(pi.version, '0.5.2');
+  assert.equal(pi.version, '0.5.3');
   assert.equal(claude.name, '@openlines/nmnm-claude');
   assert.equal(claude.version, '0.3.4');
   const claudeLock = json(new URL('../adapters/claude/package-lock.json', import.meta.url));

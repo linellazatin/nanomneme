@@ -429,7 +429,8 @@ test('a contended removal observes a committed expiry instead of removing a stal
   const raw = new DatabaseSync(path);
   t.after(() => { raw.close(); store.close(); });
   const memory = store.retain({ content: 'Expiry target' });
-  raw.exec('BEGIN IMMEDIATE');
+  // Use the same bounded wait as core if the contender briefly holds a read lock.
+  raw.exec('PRAGMA busy_timeout = 5000; BEGIN IMMEDIATE');
   raw.prepare('UPDATE memories SET expires_at = ? WHERE id = ?').run('2000-01-01T00:00:00.000Z', memory.id);
   const result = await runContendedOperation(t, path, 'remove', { id: memory.id }, () => raw.exec('COMMIT'));
   assert.equal(result.error, undefined);
@@ -446,7 +447,8 @@ test('a contended import reports a committed ID conflict before applying records
   const memory = store.retain({ content: 'Import conflict' });
   const [record] = store.export();
   store.remove({ id: memory.id, mode: 'purge' });
-  raw.exec('BEGIN IMMEDIATE');
+  // The raw fixture writer must not fail immediately on a transient read lock at COMMIT.
+  raw.exec('PRAGMA busy_timeout = 5000; BEGIN IMMEDIATE');
   raw.prepare('INSERT INTO memories (id, content, kind, scope, namespace, importance, confidence, created_at, updated_at, expires_at, removed_at, metadata) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .run(record.id, record.content, record.kind, record.scope, record.namespace, record.importance, record.confidence, record.created_at, record.updated_at, null, null, '{}');
   raw.prepare('INSERT INTO memories_fts(rowid, content) SELECT rowid, content FROM memories WHERE id = ?').run(record.id);

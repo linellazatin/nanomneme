@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.12.3 - Dependency fixes and adapter CI updates
+
+| Component | Version |
+| --- | --- |
+| Repository | 0.12.3 |
+| `@openlines/nmnm-pi` | 0.5.3 |
+| `@openlines/nmnm-claude` | 0.3.4 |
+
+### Fixed
+
+- Updated the MCP SDK and its dependencies in both the root and independent `nmnm-claude` locks.
+  - The root lock also resolves other reported advisories without changing the locked `nmnm-pi` development host. Root overrides do not affect separately installed Pi hosts.
+- SQLite contention tests now use the same five-second busy timeout as core so a brief read lock does not fail the fixture writer's commit. Core runtime behavior is unchanged.
+
+### CI
+
+- Blocking `nmnm-pi` compatibility checks now include the newest stable patches on the Pi 1.10 and 1.11 lines. Both lanes require threading and native compaction checks. The runner also accepts exact Pi 1.11.0; the adapter runtime and Pi 1.0.0 minimum are unchanged. See the [Pi compatibility boundaries](adapters/pi/docs/PI_ADAPTER_MANUAL.md#boundaries) for coverage and limits.
+- Blocking native delivery checks cover packed `nmnm-pi` and `nmnm-opencode` adapters, copied Claude and Codex hooks, and standalone MCP journeys in all four hosts.
+  - `nmnm-codex` checks include terminal hook review and disable unrelated marketplace sync in disposable profiles. A separate Hermes lane checks archive discovery on a pinned host revision. Missing, skipped or todo tests fail the lane.
+
+### Verification
+
+- All 13 Pi, seven OpenCode and four Node compatibility lanes passed locally. The Pi 1.10.0 and 1.11.0 checks covered threading and native compaction with a local test provider.
+- The root and independent `nmnm-claude` audits reported no dependency advisories. Chromium, Firefox and WebKit Workbench checks passed; manual accessibility checks remain outstanding.
+
 ## 0.12.2 - Project store Git ignore safeguard + CI updates
 
 | Component | Version |

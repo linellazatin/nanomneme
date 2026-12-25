@@ -1,6 +1,6 @@
 # nmnm-claude
 
-[![nmnm-claude version](https://img.shields.io/badge/claude-v0.3.3-orange?logo=claudecode)](https://github.com/linellazatin/nanomneme/tree/main/adapters/claude)
+[![nmnm-claude version](https://img.shields.io/badge/claude-v0.3.4-orange?logo=claudecode)](https://github.com/linellazatin/nanomneme/tree/main/adapters/claude)
 
 Claude Code adapter for [nanomneme](https://github.com/linellazatin/nanomneme/blob/main/README.md): a plugin that gives Claude native, observable memory tools backed by the shared nanomneme SQLite store, plus bounded memory injection at session start. Memory is reusable across Claude, Pi, and other adapters; only the harness-facing surface differs.
 
@@ -56,7 +56,7 @@ Core hardening introduced in `0.3.0` is covered at the tool handlers for Unicode
 node --test adapters/claude/test/*.test.js
 ```
 
-`npm run validate` also installs a disposable copied plugin from its external-only lockfile with lifecycle scripts disabled, audits that dependency tree, runs this suite and the full core contract against the generated bundle, and exercises the stdio MCP 4Rs and management CLI without installing registry core. It does not establish native Claude registration or provider behavior. See the manual's [runtime and dependency refresh procedure](docs/CLAUDE_ADAPTER_MANUAL.md#refresh-bundled-runtimes-and-external-dependencies).
+`npm run validate` also installs a disposable copied plugin from its external-only lockfile with lifecycle scripts disabled, audits that dependency tree, runs this suite and the full core contract against the generated bundle, and exercises the stdio MCP 4Rs and management CLI without installing registry core. A separate CI job requires native brief and compaction checks at the host floor and against a copied plugin with a newer host. It uses synthetic providers and does not certify marketplace registration or real-model behavior. See the manual's [runtime and dependency refresh procedure](docs/CLAUDE_ADAPTER_MANUAL.md#refresh-bundled-runtimes-and-external-dependencies).
 
 Opt-in [automatic compaction checkpoints](docs/CLAUDE_ADAPTER_MANUAL.md#automatic-compaction-checkpoints) use `summary.autocapture.enabled` independently of `brief.enabled`. PreCompact requests structured output in the existing model call; PostCompact validates and saves it with Claude provenance. Invalid/missing output skips capture without another inference request. Retention policy compliance remains model-dependent. Native production-hook tests cover manual/automatic compaction, failure and fresh-session brief delivery.
 

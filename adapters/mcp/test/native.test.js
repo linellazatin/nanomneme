@@ -223,6 +223,8 @@ test('installed native Claude and Codex execute cross-harness memory journeys', 
   const data = join(home, '.local/share/nanomneme');
   const codexHome = join(home, '.codex');
   for (const path of [project, isolated, data, codexHome]) mkdirSync(path, { recursive: true });
+  // Keep Codex marketplace sync out of the disposable MCP-only profile.
+  writeFileSync(join(codexHome, 'config.toml'), '[features]\nplugins = false\n');
   const env = { HOME: home, PATH: process.env.PATH, TERM: 'dumb', TMPDIR: sandbox,
     CODEX_HOME: codexHome, CLAUDE_CONFIG_DIR: join(home, '.claude'),
     DISABLE_TELEMETRY: '1', DISABLE_AUTOUPDATER: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' };

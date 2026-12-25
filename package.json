@@ -1,6 +1,6 @@
 {
   "name": "nanomneme",
-  "version": "0.12.2",
+  "version": "0.12.3",
   "private": true,
   "type": "module",
   "keywords": [
@@ -41,7 +41,11 @@
     "mcp:pack": "node adapters/mcp/scripts/pack.js"
   },
   "overrides": {
-    "cross-spawn": "7.1.2"
+    "cross-spawn": "7.1.2",
+    "@earendil-works/pi-coding-agent": {
+      "minimatch@11.0.6 - 11.0.9": "11.0.21",
+      "semver@7.0.0 - 7.8.5": "7.8.6"
+    }
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": ">=1.0.0",
@@ -49,6 +53,6 @@
     "ajv-formats": "3.0.1",
     "axe-core": "4.14.0",
     "esbuild": "0.28.2",
-    "semver": "7.8.5"
+    "semver": "7.8.6"
   }
 }

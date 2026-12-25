@@ -216,6 +216,6 @@ NMNM_MCP_OPENCODE_V2=/path/to/opencode node --test adapters/mcp/test/opencode.te
 NMNM_MCP_HERMES=/path/to/hermes node --test adapters/mcp/test/hermes.test.js
 ```
 
-Set all host variables and run `node --test adapters/mcp/test/*.test.js` for the combined suite. For Claude Code and Codex terminal approval checks, set `NMNM_MCP_TERMINAL_PYTHON` to Python with `pexpect` and `pyte` installed.
+Set all host variables and run `node --test adapters/mcp/test/*.test.js` for the combined suite. For Claude Code and Codex terminal approval checks, set `NMNM_MCP_TERMINAL_PYTHON` to Python with `pexpect` and `pyte` installed. Shared CI and release validation require the native journeys through Claude Code, Codex CLI, Pi and OpenCode, including terminal approvals, plus separate Hermes discovery. See `.github/workflows/validate.yml` for the pinned host setup.
 
 On macOS, scripted native calls verified the configured context on Claude Code, Codex CLI, Pi, and OpenCode V2. Claude Code and Codex also passed terminal approval checks. Hermes Agent source checkout `bcda26ea` discovered all five tools through its native stdio connection check. OpenCode V1, native Linux, and a Hermes model-driven session remain unverified for this release.

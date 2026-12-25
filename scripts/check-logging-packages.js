@@ -9,6 +9,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runRequiredNativeTests } from './required-native-tests.js';
 
 const defaultRoot = fileURLToPath(new URL('..', import.meta.url));
 const digest = path => createHash('sha256').update(readFileSync(path)).digest('hex');
@@ -266,7 +267,13 @@ function checkClaudeCache(root, temporary, npm) {
   }
   execFileSync(process.execPath, ['--test', 'test/core.test.js', 'test/project-summary.test.js'], { cwd: coreContract, env: { ...process.env, HOME: temporary }, stdio: 'pipe' });
   const tests = readdirSync(join(plugin, 'test')).filter(path => path.endsWith('.test.js')).map(path => `test/${path}`);
-  execFileSync(process.execPath, ['--test', ...tests], { cwd: plugin, env: { ...process.env, HOME: temporary }, stdio: 'pipe' });
+  const native = ['test/native-brief.test.js', 'test/native-compaction.test.js'];
+  const env = { ...process.env, HOME: temporary };
+  if (env.NMNM_CLAUDE_NATIVE) runRequiredNativeTests(native, { cwd: plugin, env, expected: [
+    'native Claude delivers an opted-in project brief to a local synthetic provider',
+    'native Claude production hooks capture checkpoints without extra inference',
+  ] });
+  execFileSync(process.execPath, ['--test', ...tests.filter(path => !env.NMNM_CLAUDE_NATIVE || !native.includes(path))], { cwd: plugin, env, stdio: 'pipe' });
   writeFileSync(join(plugin, 'verify.mjs'), `
     import assert from 'node:assert/strict';
     import { readFileSync } from 'node:fs';
@@ -474,16 +481,31 @@ export function checkLoggingPackages({ prepareCodex = false } = {}) {
     const captureTests = ['compaction.test.js', 'native-compaction.test.js', 'native-brief.test.js', 'browser-rpc-host.test.js'];
     mkdirSync(join(installedOpenCode, 'test'));
     for (const name of captureTests) cpSync(join(root, 'adapters/opencode/test', name), join(installedOpenCode, 'test', name));
-    execFileSync(process.execPath, ['--test', ...captureTests.map(name => join(installedOpenCode, 'test', name))], {
-      cwd: consumer, env: { ...process.env, HOME: temporary, NMNM_ADAPTER_ROOT: installedOpenCode }, stdio: 'inherit', timeout: 180000,
+    const openCodeOptions = { cwd: consumer, env: { ...process.env, HOME: temporary, NMNM_ADAPTER_ROOT: installedOpenCode } };
+    const openCodeTests = captureTests.map(name => join(installedOpenCode, 'test', name));
+    execFileSync(process.execPath, ['--test', ...(process.env.NMNM_OPENCODE_V2 ? openCodeTests.slice(0, 1) : openCodeTests)], {
+      ...openCodeOptions, stdio: 'inherit', timeout: 180000,
     });
+    if (process.env.NMNM_OPENCODE_V2) runRequiredNativeTests(openCodeTests.slice(1), { ...openCodeOptions, expected: [
+      'native V2 host routes selected adapter RPC to server stores with authentication and schema validation',
+      'native OpenCode V2 delivers an opt-in brief in a provider request',
+      'native OpenCode V2 captures live completed checkpoints without extra inference',
+    ] });
 
     const installedPi = join(consumer, 'node_modules/@openlines/nmnm-pi');
     mkdirSync(join(installedPi, 'test'));
-    for (const name of ['compaction.test.js', 'native-compaction.test.js']) cpSync(join(root, 'adapters/pi/test', name), join(installedPi, 'test', name));
-    execFileSync(process.execPath, ['--test', join(installedPi, 'test/compaction.test.js'), join(installedPi, 'test/native-compaction.test.js')], {
-      cwd: consumer, env: { ...process.env, HOME: temporary, NMNM_PI_ADAPTER_ROOT: installedPi }, stdio: 'inherit', timeout: 180000,
+    const piTests = ['compaction.test.js', 'native-compaction.test.js'].map(name => {
+      const path = join(installedPi, 'test', name);
+      cpSync(join(root, 'adapters/pi/test', name), path);
+      return path;
     });
+    const piOptions = { cwd: consumer, env: { ...process.env, HOME: temporary, NMNM_PI_ADAPTER_ROOT: installedPi } };
+    execFileSync(process.execPath, ['--test', ...(process.env.NMNM_PI_NATIVE ? piTests.slice(0, 1) : piTests)], {
+      ...piOptions, stdio: 'inherit', timeout: 180000,
+    });
+    if (process.env.NMNM_PI_NATIVE) runRequiredNativeTests(piTests.slice(1), { ...piOptions, expected: [
+      'native Pi automatically persists completed compaction text without review or extra inference',
+    ] });
 
     // Pack exactly the checkout's locked production tree, without registry re-resolution.
     const codex = join(temporary, 'codex');
@@ -576,6 +598,10 @@ export function checkLoggingPackages({ prepareCodex = false } = {}) {
       assertLoggingContents('codex', Object.keys(readPackageTree(artifact)));
       execFileSync(process.execPath, ['verify-codex.mjs', artifact, join(temporary, `codex-home-${index}`)], { cwd: consumer, env: { ...process.env, HOME: temporary }, stdio: 'pipe', timeout: 60000 });
     }
+    if (process.env.NMNM_CODEX_NATIVE) runRequiredNativeTests([join(root, 'adapters/codex/test/native-brief.test.js')], {
+      cwd: root, env: { ...process.env, NMNM_CODEX_ADAPTER_ROOT: copiedCache },
+      expected: ['native Codex reviews installed hooks and delivers an opt-in project brief'],
+    });
     if (prepareCodex) {
       prepareCodexDependencies({ root, preparedModules: join(codex, 'node_modules') });
     }

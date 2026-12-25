@@ -21,7 +21,7 @@ test('release metadata aligns the standalone adapter and existing components', (
   const codex = json(new URL('../adapters/codex/package.json', import.meta.url));
   const opencode = json(new URL('../adapters/opencode/package.json', import.meta.url));
   const mcp = json(new URL('../adapters/mcp/package.json', import.meta.url));
-  assert.equal(root.version, '0.12.2');
+  assert.equal(root.version, '0.12.3');
   assert.equal(mcp.name, '@openlines/nmnm-mcp');
   assert.equal(mcp.version, '0.1.2');
   assert.equal(mcp.private, true);
@@ -46,13 +46,13 @@ test('release metadata aligns the standalone adapter and existing components', (
   assert.equal(ui.exports, './src/launcher.js');
   assert.equal(ui.engines.node, root.engines.node);
   assert.equal(lock.packages['node_modules/@openlines/nmnm-ui'].resolved, 'packages/nmnm-ui');
-  assert.equal(pi.version, '0.5.2');
+  assert.equal(pi.version, '0.5.3');
   assert.equal(claude.name, '@openlines/nmnm-claude');
-  assert.equal(claude.version, '0.3.3');
+  assert.equal(claude.version, '0.3.4');
   const claudeLock = json(new URL('../adapters/claude/package-lock.json', import.meta.url));
   assert.equal(claudeLock.version, claude.version);
   assert.equal(claudeLock.packages[''].version, claude.version);
-  assert.equal(claude.dependencies['@modelcontextprotocol/sdk'], '^1.32.2');
+  assert.equal(claude.dependencies['@modelcontextprotocol/sdk'], '^1.32.3');
   assert.equal(lock.packages['adapters/claude'].dependencies['@modelcontextprotocol/sdk'], claude.dependencies['@modelcontextprotocol/sdk']);
   const [sdkMajor, sdkMinor] = lock.packages['node_modules/@modelcontextprotocol/sdk'].version.split('.').map(Number);
   assert.ok(sdkMajor > 1 || (sdkMajor === 1 && sdkMinor >= 32), 'MCP SDK must include the current advisory fixes');
@@ -189,11 +189,11 @@ test('shared validation gates CI and release on Pi compatibility alongside locke
   assert.match(ci, /pi-compatibility:/);
   assert.match(ci, /fail-fast: false/);
   const selectors = ci.match(/^        host: \[(.+)\]$/m)?.[1].match(/'[^']+'/g);
-  assert.deepEqual(selectors, ["'1.0.0'", ...Array.from({ length: 10 }, (_, minor) => `'~1.${minor}.0'`)]);
+  assert.deepEqual(selectors, ["'1.0.0'", ...Array.from({ length: 12 }, (_, minor) => `'~1.${minor}.0'`)]);
   for (const host of ['0.87.0', '~0.87.0', '~0.99.0']) assert.ok(!ci.includes(`'${host}'`));
   assert.match(ci, /node scripts\/check-pi-compatibility\.js/);
-  assert.match(ci, /NMNM_PI_REQUIRE_THREADING_TESTS: \$\{\{ \(matrix\.host == '~1\.5\.0' \|\| matrix\.host == '~1\.6\.0' \|\| matrix\.host == '~1\.7\.0' \|\| matrix\.host == '~1\.8\.0' \|\| matrix\.host == '~1\.9\.0'\) && '1' \|\| '0' \}\}/);
-  assert.match(ci, /NMNM_PI_REQUIRE_NATIVE_TESTS: \$\{\{ \(matrix\.host == '1\.0\.0' \|\| matrix\.host == '~1\.8\.0' \|\| matrix\.host == '~1\.9\.0'\) && '1' \|\| '0' \}\}/);
+  assert.match(ci, /NMNM_PI_REQUIRE_THREADING_TESTS: \$\{\{ \(matrix\.host == '~1\.5\.0' \|\| matrix\.host == '~1\.6\.0' \|\| matrix\.host == '~1\.7\.0' \|\| matrix\.host == '~1\.8\.0' \|\| matrix\.host == '~1\.9\.0' \|\| matrix\.host == '~1\.10\.0' \|\| matrix\.host == '~1\.11\.0'\) && '1' \|\| '0' \}\}/);
+  assert.match(ci, /NMNM_PI_REQUIRE_NATIVE_TESTS: \$\{\{ \(matrix\.host == '1\.0\.0' \|\| matrix\.host == '~1\.8\.0' \|\| matrix\.host == '~1\.9\.0' \|\| matrix\.host == '~1\.10\.0' \|\| matrix\.host == '~1\.11\.0'\) && '1' \|\| '0' \}\}/);
   const compatibility = readFileSync(new URL('../scripts/check-pi-compatibility.js', import.meta.url), 'utf8');
   assert.match(compatibility, /NMNM_PI_REQUIRE_THREADING_TESTS/);
   assert.match(compatibility, /host-threading\.test\.js/);
@@ -201,6 +201,23 @@ test('shared validation gates CI and release on Pi compatibility alongside locke
   assert.match(compatibility, /native-compaction\.test\.js/);
   assert.match(compatibility, /# skipped 0/);
   assert.doesNotMatch(release, /check-pi-compatibility|pi-compatibility:/);
+});
+
+test('shared validation blocks release on isolated native adapter and MCP delivery', () => {
+  const ci = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
+  const native = ci.split('\n  native-delivery:')[1].split('\n  hermes-delivery:')[0];
+  const hermes = ci.split('\n  hermes-delivery:')[1].split('\n  validate:')[0];
+  assert.doesNotMatch(native + hermes, /continue-on-error|secrets:/);
+  for (const key of ['CLAUDE_FLOOR', 'CLAUDE_NATIVE', 'CODEX_NATIVE', 'PI_NATIVE', 'OPENCODE_V2', 'MCP_TERMINAL_PYTHON']) {
+    assert.ok(native.includes(`export NMNM_${key}=`), key);
+  }
+  assert.match(native, /node scripts\/check-native-delivery\.js adapters/);
+  assert.match(hermes, /HERMES_REVISION: [0-9a-f]{40}\b/);
+  assert.match(hermes, /uv sync --locked --no-dev --extra mcp/);
+  assert.match(hermes, /node scripts\/check-native-delivery\.js hermes/);
+  const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
+  assert.match(release, /uses: \.\/\.github\/workflows\/validate\.yml/);
+  assert.match(release, /publish:\n    needs: validate/);
 });
 
 test('shared validation gates CI and release on Node compatibility through the latest stable major', () => {

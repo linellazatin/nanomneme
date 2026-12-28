@@ -40,7 +40,7 @@ else process.exit(1);
 
 test('Pi compatibility runner rejects obsolete or unsupported selectors before installing dependencies', t => {
   const host = fixture(t);
-  for (const args of [[], ['latest'], ['0.87.0'], ['~0.87.0'], ['~0.99.0'], ['~1.13.0'], ['~1.01.0'], ['1.11.1'], ['1.12.1'], ['1.0.0', 'extra']]) {
+  for (const args of [[], ['latest'], ['0.87.0'], ['~0.87.0'], ['~0.99.0'], ['~1.13.0'], ['~1.01.0'], ['1.11.1'], ['1.12.1'], ['1.0.0', 'extra'], ['--canary', '1.12.0']]) {
     const result = spawnSync(process.execPath, [join(host.root, 'scripts/check-pi-compatibility.js'), ...args], { encoding: 'utf8', env: host.env });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Usage: node scripts\/check-pi-compatibility\.js/);
@@ -53,6 +53,15 @@ test('Pi compatibility runner accepts reviewed exact and patch-line selectors', 
     const result = host.run(range);
     assert.equal(result.status, 0, `${range}: ${result.stderr}`);
   }
+});
+
+test('Pi compatibility canary mode resolves the registry latest without a reviewed selector', t => {
+  const host = fixture(t, '1.13.0');
+  const result = host.run('--canary');
+  assert.equal(result.status, 0, result.stderr);
+  const installed = JSON.parse(readFileSync(join(host.root, 'install.json'), 'utf8'));
+  assert.ok(installed.includes('@earendil-works/pi-tui@1.13.0'));
+  assert.ok(result.stdout.includes('Pi compatibility canary: @earendil-works/pi-coding-agent 1.13.0'), result.stdout);
 });
 
 test('Pi compatibility pins and reports transitive host siblings instead of mixing caret-compatible releases', t => {

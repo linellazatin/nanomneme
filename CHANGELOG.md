@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.12.4 - Pi 1.12.0 compatibility coverage
+
+| Component | Version |
+| --- | --- |
+| Repository | 0.12.4 |
+| `@openlines/nmnm-pi` | 0.5.4 |
+
+### CI
+
+- The blocking Pi compatibility matrix is streamlined to the exact floor `1.0.0` and the exact assessed host `1.12.0`; the rolling per-minor lanes are removed and the locked development host stays covered by the main validate lane. The `1.12.0` lane requires the threading and native compaction checks, and the runner accepts the exact `1.12.0` selector. The native delivery job's pinned host moved to the assessed Pi 1.12.0 cohort. The adapter runtime and Pi 1.0.0 minimum are unchanged. See the [Pi compatibility boundaries](adapters/pi/docs/PI_ADAPTER_MANUAL.md#boundaries) for coverage and limits.
+- A weekly canary workflow (`pi-canary.yml`) runs the adapter suite against the registry's current latest stable Pi with `--canary` and opens an issue when it fails. New minors join the blocking matrix only through a full assessment, not per release.
+
+### Verification
+
+- The full Pi adapter suite passed against the exact Pi 1.12.0 host (176 tests, no skips, with threading and native compaction required) and against the locked Pi 1.8.0 baseline (177 tests). Packed adapter artifacts load in a clean Pi 1.12.0 installation and register their `/memory` command. Pi 1.12.0 is a small host delta (a `semver` security bump, a `bash` timeout-message fix, and Radius/Google wording) with no extension API changes.
+
 ## 0.12.3 - Dependency fixes and adapter CI updates
 
 | Component | Version |

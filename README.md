@@ -30,6 +30,10 @@
 
 See [CHANGELOG](CHANGELOG.md) for release history, feature introductions, and breaking changes.
 >
+> ### v0.12.4: Pi 1.12.0 compatibility coverage
+> - the blocking Pi compatibility matrix is streamlined to exact Pi 1.0.0 (floor) and exact Pi 1.12.0 (assessed); the adapter runtime, locked development host, and Pi 1.0.0 minimum are unchanged
+> - the full adapter suite and packed-artifact load probes passed against the exact Pi 1.12.0 host; see the [Pi compatibility boundaries](adapters/pi/docs/PI_ADAPTER_MANUAL.md#boundaries) for coverage and limits
+> - a weekly canary resolves the registry's latest stable Pi once, tests that exact version, and reports it in the summary and any failure issue; the blocking matrix is extended only through a full assessment
 > ### v0.12.3: Pi compatibility and native delivery CI
 > - added blocking Pi compatibility lanes with threading and native compaction checks; the adapter runtime and locked development host are unchanged
 > - added native delivery checks for packed adapters and standalone MCP clients, and refreshed Claude plugin dependencies

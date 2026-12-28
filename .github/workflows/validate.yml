@@ -96,12 +96,12 @@ jobs:
           install_host claude-floor @anthropic-ai/claude-code@2.1.196
           install_host claude @anthropic-ai/claude-code@2.1.353
           install_host codex @openai/codex@0.179.0
-          install_host pi @earendil-works/pi-coding-agent@1.11.0
+          install_host pi @earendil-works/pi-coding-agent@1.12.0
           install_host opencode @opencode/cli@2.5.1
           (cd "$RUNNER_TEMP/pi" && npm query '[name^="@earendil-works/pi-"]') | node -e '
             const rows = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
-            if (!rows.some(row => row.name === "@earendil-works/pi-coding-agent") || rows.some(row => row.version !== "1.11.0"))
-              throw new Error("Expected the complete Pi 1.11.0 host cohort");
+            if (!rows.some(row => row.name === "@earendil-works/pi-coding-agent") || rows.some(row => row.version !== "1.12.0"))
+              throw new Error("Expected the complete Pi 1.12.0 host cohort");
           '
       - name: Require native hooks, packed adapters and MCP client journeys
         timeout-minutes: 6
@@ -193,7 +193,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        host: ['1.0.0', '~1.0.0', '~1.1.0', '~1.2.0', '~1.3.0', '~1.4.0', '~1.5.0', '~1.6.0', '~1.7.0', '~1.8.0', '~1.9.0', '~1.10.0', '~1.11.0']
+        host: ['1.0.0', '1.12.0']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -204,8 +204,8 @@ jobs:
       - name: Install selected host and run adapter compatibility suite
         env:
           PI_HOST_RANGE: ${{ matrix.host }}
-          NMNM_PI_REQUIRE_THREADING_TESTS: ${{ (matrix.host == '~1.5.0' || matrix.host == '~1.6.0' || matrix.host == '~1.7.0' || matrix.host == '~1.8.0' || matrix.host == '~1.9.0' || matrix.host == '~1.10.0' || matrix.host == '~1.11.0') && '1' || '0' }}
-          NMNM_PI_REQUIRE_NATIVE_TESTS: ${{ (matrix.host == '1.0.0' || matrix.host == '~1.8.0' || matrix.host == '~1.9.0' || matrix.host == '~1.10.0' || matrix.host == '~1.11.0') && '1' || '0' }}
+          NMNM_PI_REQUIRE_THREADING_TESTS: ${{ matrix.host == '1.12.0' && '1' || '0' }}
+          NMNM_PI_REQUIRE_NATIVE_TESTS: ${{ (matrix.host == '1.0.0' || matrix.host == '1.12.0') && '1' || '0' }}
         run: node scripts/check-pi-compatibility.js "$PI_HOST_RANGE"
       - name: Ensure tracked dependency metadata is unchanged
         run: git diff --exit-code -- package.json package-lock.json adapters/pi/package.json

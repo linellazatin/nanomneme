@@ -20,7 +20,11 @@ function fixture(t, version = '1.8.0') {
 if (process.argv[2] === 'view') console.log(JSON.stringify(process.argv[4] === 'version' ? '${version}'
   : process.argv[3].startsWith('@earendil-works/pi-coding-agent@') ? { typebox: '1.3.27', '@earendil-works/pi-agent-core': '^${version}', '@earendil-works/pi-ai': '^${version}', '@earendil-works/pi-codemode': '^${version}', '@earendil-works/pi-tui': '^${version}' }
   : process.argv[3].startsWith('@earendil-works/pi-ai@') ? { '@earendil-works/pi-telemetry': '^${version}' } : {}));
-else if (process.argv[2] === 'install') require('node:fs').writeFileSync(${JSON.stringify(join(root, 'install.json'))}, JSON.stringify(process.argv.slice(3)));
+else if (process.argv[2] === 'install') {
+  const fs = require('node:fs');
+  fs.writeFileSync(${JSON.stringify(join(root, 'install.json'))}, JSON.stringify(process.argv.slice(3)));
+  if (process.env.FAIL_INSTALL) process.exit(1);
+}
 else process.exit(1);
 `, { mode: 0o755 });
   for (const name of ['@earendil-works/pi-coding-agent', '@earendil-works/pi-tui', '@earendil-works/pi-ai', '@earendil-works/pi-agent-core', '@earendil-works/pi-codemode', '@earendil-works/pi-telemetry', 'typebox']) {
@@ -40,7 +44,7 @@ else process.exit(1);
 
 test('Pi compatibility runner rejects obsolete or unsupported selectors before installing dependencies', t => {
   const host = fixture(t);
-  for (const args of [[], ['latest'], ['0.87.0'], ['~0.87.0'], ['~0.99.0'], ['~1.12.0'], ['~1.01.0'], ['1.11.1'], ['1.0.0', 'extra']]) {
+  for (const args of [[], ['latest'], ['0.87.0'], ['~0.87.0'], ['~0.99.0'], ['~1.13.0'], ['~1.01.0'], ['1.11.1'], ['1.12.1'], ['1.0.0', 'extra'], ['--canary', '1.12.0']]) {
     const result = spawnSync(process.execPath, [join(host.root, 'scripts/check-pi-compatibility.js'), ...args], { encoding: 'utf8', env: host.env });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /Usage: node scripts\/check-pi-compatibility\.js/);
@@ -48,11 +52,41 @@ test('Pi compatibility runner rejects obsolete or unsupported selectors before i
 });
 
 test('Pi compatibility runner accepts reviewed exact and patch-line selectors', t => {
-  for (const range of ['1.0.0', '1.11.0', '~1.0.0', '~1.1.0', '~1.2.0', '~1.3.0', '~1.4.0', '~1.5.0', '~1.6.0', '~1.7.0', '~1.8.0', '~1.9.0', '~1.10.0', '~1.11.0']) {
+  for (const range of ['1.0.0', '1.11.0', '1.12.0', '~1.0.0', '~1.1.0', '~1.2.0', '~1.3.0', '~1.4.0', '~1.5.0', '~1.6.0', '~1.7.0', '~1.8.0', '~1.9.0', '~1.10.0', '~1.11.0', '~1.12.0']) {
     const host = fixture(t, range.replace('~', ''));
     const result = host.run(range);
     assert.equal(result.status, 0, `${range}: ${result.stderr}`);
   }
+});
+
+test('Pi compatibility canary mode resolves the registry latest without a reviewed selector', t => {
+  const host = fixture(t, '1.13.0');
+  const result = host.run('--canary');
+  assert.equal(result.status, 0, result.stderr);
+  const installed = JSON.parse(readFileSync(join(host.root, 'install.json'), 'utf8'));
+  assert.ok(installed.includes('@earendil-works/pi-tui@1.13.0'));
+  assert.ok(result.stdout.includes('Pi compatibility canary: @earendil-works/pi-coding-agent 1.13.0'), result.stdout);
+});
+
+test('Pi canary reports the exact install target even if the install fails', t => {
+  const host = fixture(t, '1.13.0');
+  const envFile = join(host.root, 'github-env');
+  const summary = join(host.root, 'summary');
+  writeFileSync(envFile, '');
+  writeFileSync(summary, '');
+  Object.assign(host.env, { GITHUB_ENV: envFile, GITHUB_STEP_SUMMARY: summary, FAIL_INSTALL: '1' });
+  const result = host.run('--canary');
+  assert.equal(result.status, 1);
+  const installed = JSON.parse(readFileSync(join(host.root, 'install.json'), 'utf8'));
+  assert.ok(installed.includes('@earendil-works/pi-coding-agent@1.13.0'));
+  assert.equal(readFileSync(envFile, 'utf8'), 'CANARY_VERSION=1.13.0\n');
+  assert.match(readFileSync(summary, 'utf8'), /Pi canary target: 1\.13\.0/);
+});
+
+test('Pi canary workflow leaves latest resolution to the compatibility runner', () => {
+  const workflow = readFileSync(new URL('../.github/workflows/pi-canary.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /run: node scripts\/check-pi-compatibility\.js --canary/);
+  assert.doesNotMatch(workflow, /npm view/);
 });
 
 test('Pi compatibility pins and reports transitive host siblings instead of mixing caret-compatible releases', t => {

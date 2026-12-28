@@ -21,7 +21,7 @@ test('release metadata aligns the standalone adapter and existing components', (
   const codex = json(new URL('../adapters/codex/package.json', import.meta.url));
   const opencode = json(new URL('../adapters/opencode/package.json', import.meta.url));
   const mcp = json(new URL('../adapters/mcp/package.json', import.meta.url));
-  assert.equal(root.version, '0.12.3');
+  assert.equal(root.version, '0.12.4');
   assert.equal(mcp.name, '@openlines/nmnm-mcp');
   assert.equal(mcp.version, '0.1.2');
   assert.equal(mcp.private, true);
@@ -46,7 +46,7 @@ test('release metadata aligns the standalone adapter and existing components', (
   assert.equal(ui.exports, './src/launcher.js');
   assert.equal(ui.engines.node, root.engines.node);
   assert.equal(lock.packages['node_modules/@openlines/nmnm-ui'].resolved, 'packages/nmnm-ui');
-  assert.equal(pi.version, '0.5.3');
+  assert.equal(pi.version, '0.5.4');
   assert.equal(claude.name, '@openlines/nmnm-claude');
   assert.equal(claude.version, '0.3.4');
   const claudeLock = json(new URL('../adapters/claude/package-lock.json', import.meta.url));
@@ -135,7 +135,7 @@ test('OpenCode V2 consumes the host-provided API without the legacy V1 dependenc
 });
 
 test('validation is shared by branch CI and release without publishing permissions', () => {
-  assert.deepEqual(readdirSync(new URL('../.github/workflows/', import.meta.url)).sort(), ['release.yml', 'validate.yml']);
+  assert.deepEqual(readdirSync(new URL('../.github/workflows/', import.meta.url)).sort(), ['pi-canary.yml', 'release.yml', 'validate.yml']);
   const validation = readFileSync(new URL('../.github/workflows/validate.yml', import.meta.url), 'utf8');
   const release = readFileSync(new URL('../.github/workflows/release.yml', import.meta.url), 'utf8');
   assert.match(validation, /pull_request:/);
@@ -189,11 +189,11 @@ test('shared validation gates CI and release on Pi compatibility alongside locke
   assert.match(ci, /pi-compatibility:/);
   assert.match(ci, /fail-fast: false/);
   const selectors = ci.match(/^        host: \[(.+)\]$/m)?.[1].match(/'[^']+'/g);
-  assert.deepEqual(selectors, ["'1.0.0'", ...Array.from({ length: 12 }, (_, minor) => `'~1.${minor}.0'`)]);
+  assert.deepEqual(selectors, ["'1.0.0'", "'1.12.0'"]);
   for (const host of ['0.87.0', '~0.87.0', '~0.99.0']) assert.ok(!ci.includes(`'${host}'`));
   assert.match(ci, /node scripts\/check-pi-compatibility\.js/);
-  assert.match(ci, /NMNM_PI_REQUIRE_THREADING_TESTS: \$\{\{ \(matrix\.host == '~1\.5\.0' \|\| matrix\.host == '~1\.6\.0' \|\| matrix\.host == '~1\.7\.0' \|\| matrix\.host == '~1\.8\.0' \|\| matrix\.host == '~1\.9\.0' \|\| matrix\.host == '~1\.10\.0' \|\| matrix\.host == '~1\.11\.0'\) && '1' \|\| '0' \}\}/);
-  assert.match(ci, /NMNM_PI_REQUIRE_NATIVE_TESTS: \$\{\{ \(matrix\.host == '1\.0\.0' \|\| matrix\.host == '~1\.8\.0' \|\| matrix\.host == '~1\.9\.0' \|\| matrix\.host == '~1\.10\.0' \|\| matrix\.host == '~1\.11\.0'\) && '1' \|\| '0' \}\}/);
+  assert.match(ci, /NMNM_PI_REQUIRE_THREADING_TESTS: \$\{\{ matrix\.host == '1\.12\.0' && '1' \|\| '0' \}\}/);
+  assert.match(ci, /NMNM_PI_REQUIRE_NATIVE_TESTS: \$\{\{ \(matrix\.host == '1\.0\.0' \|\| matrix\.host == '1\.12\.0'\) && '1' \|\| '0' \}\}/);
   const compatibility = readFileSync(new URL('../scripts/check-pi-compatibility.js', import.meta.url), 'utf8');
   assert.match(compatibility, /NMNM_PI_REQUIRE_THREADING_TESTS/);
   assert.match(compatibility, /host-threading\.test\.js/);

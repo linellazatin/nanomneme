@@ -1,18 +1,28 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { appendFileSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 // This command changes node_modules, not manifests or locks. Use a disposable checkout.
 const root = fileURLToPath(new URL('..', import.meta.url));
-const [range, ...extra] = process.argv.slice(2);
-if ((range !== '1.0.0' && range !== '1.11.0' && !/^~1\.(?:[0-9]|1[01])\.0$/.test(range)) || extra.length) {
-  throw new Error('Usage: node scripts/check-pi-compatibility.js <1.0.0, 1.11.0, or ~1.0.0 through ~1.11.0>');
+const [rangeArg, ...extra] = process.argv.slice(2);
+// --canary serves the weekly canary run only: it tracks the current registry
+// latest outside the reviewed selector list. Blocking matrix lanes keep reviewed selectors.
+const canary = rangeArg === '--canary';
+const range = canary ? 'latest' : rangeArg;
+if ((!canary && (range !== '1.0.0' && range !== '1.11.0' && range !== '1.12.0' && !/^~1\.(?:[0-9]|1[0-2])\.0$/.test(range))) || extra.length) {
+  throw new Error('Usage: node scripts/check-pi-compatibility.js <1.0.0, 1.11.0, 1.12.0, or ~1.0.0 through ~1.12.0>, or --canary for the registry latest');
 }
 const npmJson = args => JSON.parse(execFileSync('npm', args, { cwd: root, encoding: 'utf8' }) || '{}');
 const versions = npmJson(['view', `@earendil-works/pi-coding-agent@${range}`, 'version', '--json']);
 const version = Array.isArray(versions) ? versions.at(-1) : versions;
+if (canary) {
+  if (typeof versions !== 'string' || !/^\d+\.\d+\.\d+$/.test(versions)) throw new Error('No stable Pi version matches latest');
+  // Record the install target before any later step can fail.
+  if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `CANARY_VERSION=${version}\n`);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### Pi canary target: ${version}\n`);
+}
 const dependencies = npmJson(['view', `@earendil-works/pi-coding-agent@${version}`, 'dependencies', '--json']);
 // Older hosts use caret ranges for sibling packages. Pin the complete release
 // cohort so the reviewed lockfile cannot leave a newer agent/codemode underneath them.
@@ -27,7 +37,7 @@ execFileSync('npm', ['install', '--no-save', '--package-lock=false', '--ignore-s
 { cwd: root, stdio: 'inherit' });
 for (const name of [...cohort.keys(), 'typebox']) {
   const installed = JSON.parse(readFileSync(join(root, 'node_modules', name, 'package.json'), 'utf8'));
-  console.log(`Pi compatibility ${range}: ${name} ${installed.version}`);
+  console.log(`Pi compatibility ${canary ? 'canary' : range}: ${name} ${installed.version}`);
   if (name !== 'typebox' && installed.version !== version) throw new Error(`Unexpected ${name} resolution`);
 }
 // Required lanes must execute their suites, not silently skip or omit them.

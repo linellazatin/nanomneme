@@ -49,7 +49,7 @@ See the [overview and matrix](https://github.com/linellazatin/nanomneme/blob/mai
 ## Quickstart
 
 >
-> Requires Pi 1.0.0 or newer and Node.js 22.19 or newer (excluding Node 23, which lacks built-in FTS5). The adapter includes self-describing retain schemas and invocation guidance. Locked-host validation and a separate blocking compatibility matrix cover loading, tool schemas, and host argument validation. See the [manual's compatibility boundaries](docs/PI_ADAPTER_MANUAL.md#boundaries) for tested hosts and the separate bounded live evaluation.
+> Requires Pi 1.0.0 or newer and Node.js 22.19 or newer (excluding Node 23, which lacks built-in FTS5). The adapter includes self-describing retain schemas and invocation guidance. Locked-host validation and a separate blocking compatibility matrix cover loading, tool schemas, and host argument validation; a weekly canary resolves the registry's latest stable Pi once and uses that exact version for the suite and failure alerts. See the [manual's compatibility boundaries](docs/PI_ADAPTER_MANUAL.md#boundaries) for tested hosts and the separate bounded live evaluation.
 >
 
 Load only one memory extension per Pi profile: `openpi-memory` and this adapter register the same `remove_memory` tool and `/memory` command. They can coexist on disk when only one is loaded.
